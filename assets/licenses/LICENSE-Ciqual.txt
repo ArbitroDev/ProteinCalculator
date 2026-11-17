@@ -1,0 +1,11 @@
+Protein values of the common foods offered in the entry form:
+
+Anses. Table de composition nutritionnelle des aliments Ciqual 2020.
+https://ciqual.anses.fr/
+
+Reused under the Licence Ouverte / Open Licence 2.0 of Etalab:
+https://www.etalab.gouv.fr/licence-ouverte-open-licence
+
+The values are the "Protéines, N x facteur de Jones (g/100 g)" column,
+rounded to one decimal. The names of the foods are shortened, and their
+typical portions are estimates of Protein Calculator, not Ciqual values.

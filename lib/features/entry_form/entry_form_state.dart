@@ -133,6 +133,10 @@ class EntryFormState {
     this.revision = 0,
     this.creatineDoses = 0,
     this.creatineDoseGrams,
+    this.portionLabel,
+    this.portionGrams,
+    this.fromCiqual = false,
+    this.picked = false,
   });
 
   final String name;
@@ -181,6 +185,30 @@ class EntryFormState {
   /// Grams of one dose of the entry edited, kept from when it was added;
   /// null otherwise, the dose in force then applying.
   final double? creatineDoseGrams;
+
+  /// Portion the quantity is counted in: a common food or a product picked,
+  /// or the entry edited. [portionLabel] is null for the usual portion of a
+  /// product; [portionGrams] is null without a portion.
+  final String? portionLabel;
+  final double? portionGrams;
+
+  /// Whether the protein content is the Ciqual value of a common food
+  /// picked.
+  final bool fromCiqual;
+
+  /// Whether the values come from a common food or a product picked: its
+  /// protein content is then shown as it is, and the name field offers to
+  /// take it away.
+  final bool picked;
+
+  /// Portions in the quantity consumed, or null without a portion or a
+  /// valid quantity. Not always whole: grams can be typed.
+  double? get portionCount {
+    final portion = portionGrams;
+    final consumedGrams = parseGrams(consumed);
+    if (portion == null || portion <= 0 || consumedGrams == null) return null;
+    return consumedGrams > 0 ? consumedGrams / portion : null;
+  }
 
   /// Protein amount of the entry, or null while the quantities are invalid.
   ProteinAmount? get amount {
@@ -277,6 +305,11 @@ class EntryFormState {
     int? revision,
     int? creatineDoses,
     double? creatineDoseGrams,
+    String? portionLabel,
+    double? portionGrams,
+    bool clearPortion = false,
+    bool? fromCiqual,
+    bool? picked,
   }) => EntryFormState(
     name: name ?? this.name,
     mode: mode ?? this.mode,
@@ -296,6 +329,10 @@ class EntryFormState {
     revision: revision ?? this.revision,
     creatineDoses: creatineDoses ?? this.creatineDoses,
     creatineDoseGrams: creatineDoseGrams ?? this.creatineDoseGrams,
+    portionLabel: clearPortion ? null : portionLabel ?? this.portionLabel,
+    portionGrams: clearPortion ? null : portionGrams ?? this.portionGrams,
+    fromCiqual: fromCiqual ?? this.fromCiqual,
+    picked: picked ?? this.picked,
   );
 
   /// Same state without the error of [field], once the user edits it.

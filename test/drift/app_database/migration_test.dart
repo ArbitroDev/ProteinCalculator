@@ -10,6 +10,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v12.dart' as v12;
 import 'generated/schema_v13.dart' as v13;
+import 'generated/schema_v14.dart' as v14;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
@@ -543,6 +544,45 @@ void main() {
         final settings = await newDb.select(newDb.appSettings).getSingle();
         expect(settings.creatineEnabled, 0);
         expect(settings.creatineDoseGrams, equals(null));
+      },
+    );
+  });
+
+  test('migration from v13, the version of 1.5.0, to v14 keeps the data, '
+      'without portions', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 13,
+      newVersion: 14,
+      createOld: v13.DatabaseAtV13.new,
+      createNew: v14.DatabaseAtV14.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.entries,
+          const v13.EntriesData(
+            id: 1,
+            name: 'Lentilles',
+            nameKey: 'lentilles',
+            mode: 'perQuantity',
+            proteinGrams: 18,
+            consumedGrams: 200,
+            proteinPerReference: 9,
+            referenceGrams: 100,
+            createdAt: 1790000000,
+            dayKey: 20260921,
+            slot: 'evening',
+            fromWatch: 0,
+            unit: 'grams',
+            creatineDoses: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final entry = await newDb.select(newDb.entries).getSingle();
+        expect(entry.proteinGrams, 18);
+        expect(entry.consumedGrams, 200);
+        expect(entry.portionLabel, equals(null));
+        expect(entry.portionGrams, equals(null));
       },
     );
   });

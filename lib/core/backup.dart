@@ -32,7 +32,8 @@ const backupFormat = 'protein-calculator';
 /// 7: products hold their barcode.
 /// 8: entries and products hold their creatine doses, and the settings
 /// whether creatine is tracked and the grams of one dose.
-const backupVersion = 8;
+/// 9: entries hold the portion they were counted in.
+const backupVersion = 9;
 
 /// Thrown when a file is not a valid Protein Calculator backup.
 class InvalidBackupException implements Exception {
@@ -119,6 +120,8 @@ Future<String> exportBackup(AppDatabase db, DateTime now) async {
           'fromWatch': e.fromWatch,
           'creatineDoses': e.creatineDoses,
           'creatineDoseGrams': e.creatineDoseGrams,
+          'portionLabel': e.portionLabel,
+          'portionGrams': e.portionGrams,
         },
     ],
     'products': [
@@ -332,6 +335,14 @@ EntriesCompanion _entry(Map<String, dynamic> e, int version) {
     throw const InvalidBackupException('invalid entry name');
   }
   final createdAt = DateTime.parse(e['createdAt'] as String).toLocal();
+  // Absent from backups made before entries kept their portion.
+  final portionLabel = version < 9 ? null : e['portionLabel'] as String?;
+  final portionGrams = version < 9 ? null : _optionalDouble(e['portionGrams']);
+  if ((portionLabel != null && portionGrams == null) ||
+      (portionLabel != null && !isValidName(portionLabel)) ||
+      (portionGrams != null && !(portionGrams > 0))) {
+    throw const InvalidBackupException('invalid entry portion');
+  }
   return EntriesCompanion.insert(
     id: Value(_id(e['id'])),
     name: Value(name),
@@ -354,6 +365,8 @@ EntriesCompanion _entry(Map<String, dynamic> e, int version) {
     fromWatch: Value(version < 5 ? false : e['fromWatch'] as bool),
     creatineDoses: Value(doses),
     creatineDoseGrams: Value(doseGrams),
+    portionLabel: Value(portionLabel),
+    portionGrams: Value(portionGrams),
   );
 }
 

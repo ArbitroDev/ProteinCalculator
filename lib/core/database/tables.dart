@@ -50,6 +50,12 @@ class Entries extends Table {
   /// changes the history.
   IntColumn get creatineDoses => integer().withDefault(const Constant(0))();
   RealColumn get creatineDoseGrams => real().nullable()();
+
+  /// Portion the quantity was counted in, copied when the entry is saved so
+  /// it reopens the same: its name, null for the usual portion of a
+  /// product, and its grams (or milliliters, see [unit]), null without one.
+  TextColumn get portionLabel => text().nullable()();
+  RealColumn get portionGrams => real().nullable()();
 }
 
 /// Products saved by the user to fill in entries quickly.

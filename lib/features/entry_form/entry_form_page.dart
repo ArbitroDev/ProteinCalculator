@@ -14,7 +14,10 @@ import 'package:protein_calculator/core/database/products_dao.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
+import 'package:protein_calculator/core/domain/grams.dart';
+import 'package:protein_calculator/core/domain/portions.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
+import 'package:protein_calculator/core/domain/protein_calc.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/formatting.dart';
@@ -31,6 +34,7 @@ import 'package:protein_calculator/core/widgets/sliding_selector.dart';
 import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_notifier.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
+import 'package:protein_calculator/features/entry_form/suggestions.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 /// Form adding or editing an entry, or creating or editing a product.
@@ -455,8 +459,13 @@ class _FormViewState extends ConsumerState<_FormView> {
         form.creatineDoses > 0;
 
     final suggestions = args.isProduct || _hideSuggestions || !_nameActive
-        ? const <Product>[]
-        : ref.watch(productSuggestionsProvider(form.name));
+        ? const <Suggestion>[]
+        : ref.watch(
+            entrySuggestionsProvider((
+              query: form.name,
+              languageCode: Localizations.localeOf(context).languageCode,
+            )),
+          );
 
     return Listener(
       onPointerDown: (_) => _pointersDown++,
@@ -497,6 +506,13 @@ class _FormViewState extends ConsumerState<_FormView> {
                             hintText: l10n.formNameHint,
                             errorText: error(EntryFormField.name),
                             fillColor: fill(EntryFormField.name),
+                            suffixIcon: form.picked
+                                ? IconButton(
+                                    onPressed: _notifier.clearPick,
+                                    tooltip: l10n.formClearPick,
+                                    icon: const Icon(LucideIcons.x, size: 20),
+                                  )
+                                : null,
                           ),
                         ),
                       ),
@@ -527,12 +543,20 @@ class _FormViewState extends ConsumerState<_FormView> {
                     const SizedBox.shrink()
                   else
                     _Suggestions(
-                      products: suggestions,
+                      suggestions: suggestions,
                       locale: locale,
-                      onSelected: (product) {
+                      onSelected: (suggestion) {
                         FocusScope.of(context).unfocus();
                         _dismissSuggestions();
-                        _notifier.applyProduct(product);
+                        switch (suggestion) {
+                          case ProductSuggestion(:final product):
+                            _notifier.applyProduct(product);
+                          case FoodSuggestion(:final food):
+                            _notifier.applyFood(
+                              food,
+                              Localizations.localeOf(context).languageCode,
+                            );
+                        }
                       },
                       onClose: _dismissSuggestions,
                     ),
@@ -551,14 +575,34 @@ class _FormViewState extends ConsumerState<_FormView> {
                     _GramsField(
                       controller: _protein,
                       decimal: true,
+                      // The protein of an entry, on the accent like the
+                      // total of the calculation card.
+                      accent: !args.isProduct,
                       onChanged: _dismissing(_notifier.setProtein),
                       errorText: error(EntryFormField.protein),
                       fillColor: fill(EntryFormField.protein),
                     ),
-                  ] else ...[
-                    _Label(
-                      args.isProduct ? l10n.formPortion : l10n.formConsumed,
+                  ] else if (!args.isProduct) ...[
+                    _Label(l10n.formCalculation),
+                    _CalculationCard(
+                      form: form,
+                      locale: locale,
+                      consumed: _consumed,
+                      per: _per,
+                      reference: _reference,
+                      onPortions: _dismissing((count) {
+                        final text = _notifier.setPortionCount(count);
+                        if (text != null) _consumed.text = text;
+                      }),
+                      onConsumed: _dismissing(_notifier.setConsumed),
+                      onUnit: _dismissing(_notifier.setUnit),
+                      onPer: _dismissing(_notifier.setProteinPerReference),
+                      onReference: _dismissing(_notifier.setReference),
+                      error: error,
+                      fill: fill,
                     ),
+                  ] else ...[
+                    _Label(l10n.formPortion),
                     _GramsField(
                       controller: _consumed,
                       unit: form.unit,
@@ -918,9 +962,14 @@ class _GramsField extends StatelessWidget {
     this.unit = QuantityUnit.grams,
     this.onUnitChanged,
     this.fillColor,
+    this.accent = false,
   });
 
   final TextEditingController controller;
+
+  /// Shows the value on the accent, in large dark text: the protein of an
+  /// entry typed directly.
+  final bool accent;
 
   /// Allows one decimal: protein amounts take one, quantities of food none.
   final bool decimal;
@@ -939,9 +988,13 @@ class _GramsField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onUnitChanged = this.onUnitChanged;
+    final textTheme = Theme.of(context).textTheme;
+    const ink = AppColors.onAccent;
     return TextField(
       controller: controller,
       onChanged: onChanged,
+      style: accent ? textTheme.headlineSmall!.copyWith(color: ink) : null,
+      cursorColor: accent ? ink : null,
       keyboardType: TextInputType.numberWithOptions(decimal: decimal),
       inputFormatters: [GramsInputFormatter(maxDecimals: decimal ? 1 : 0)],
       textInputAction: TextInputAction.next,
@@ -954,7 +1007,16 @@ class _GramsField extends StatelessWidget {
             : _UnitList(unit: unit, onChanged: onUnitChanged),
         errorText: errorText,
         errorMaxLines: 2,
-        fillColor: fillColor,
+        fillColor: accent ? AppColors.accent : fillColor,
+        suffixStyle: accent
+            ? textTheme.titleMedium!.copyWith(color: ink)
+            : null,
+        focusedBorder: accent
+            ? OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: ink, width: 1.5),
+              )
+            : null,
       ),
     );
   }
@@ -1253,22 +1315,27 @@ class _EntryTime extends StatelessWidget {
 
 class _Suggestions extends StatelessWidget {
   const _Suggestions({
-    required this.products,
+    required this.suggestions,
     required this.locale,
     required this.onSelected,
     required this.onClose,
   });
 
-  final List<Product> products;
+  final List<Suggestion> suggestions;
   final String locale;
-  final ValueChanged<Product> onSelected;
+  final ValueChanged<Suggestion> onSelected;
   final VoidCallback onClose;
+
+  /// Size of the basket marking the products of the user; common foods
+  /// leave its room empty, so the names line up.
+  static const _markSize = 16.0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final language = Localizations.localeOf(context).languageCode;
 
     return Container(
       margin: const EdgeInsets.only(top: 4),
@@ -1302,9 +1369,9 @@ class _Suggestions extends StatelessWidget {
               ],
             ),
           ),
-          for (final product in products)
+          for (final suggestion in suggestions)
             InkWell(
-              onTap: () => onSelected(product),
+              onTap: () => onSelected(suggestion),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -1312,17 +1379,405 @@ class _Suggestions extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
+                    SizedBox(
+                      width: _markSize,
+                      child: suggestion is ProductSuggestion
+                          ? Icon(
+                              LucideIcons.shoppingBasket,
+                              size: _markSize,
+                              color: colors.textSecondary,
+                              semanticLabel: l10n.savedProduct,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(product.name, style: textTheme.bodyLarge),
+                      child: Text(switch (suggestion) {
+                        ProductSuggestion(:final product) => product.name,
+                        FoodSuggestion(:final food) => food.name(language),
+                      }, style: textTheme.bodyLarge),
                     ),
-                    Text(
-                      describeProduct(l10n, product),
-                      style: textTheme.bodySmall,
-                    ),
+                    Text(switch (suggestion) {
+                      ProductSuggestion(:final product) => describeProduct(
+                        l10n,
+                        product,
+                      ),
+                      FoodSuggestion(:final food) => l10n.formPerReference(
+                        l10n.grams(formatProtein(food.proteinPer100, locale)),
+                        '${formatGrams(defaultReferenceGrams, locale)} '
+                        '${quantityUnitSymbol(l10n, food.unit)}',
+                      ),
+                    }, style: textTheme.bodySmall),
                   ],
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quantity of an entry counted per quantity, as a calculation read from
+/// top to bottom: portions times their grams, the quantity, the protein
+/// content, then the protein of the entry on the accent, like the cards of
+/// the parts of the day.
+class _CalculationCard extends StatelessWidget {
+  const _CalculationCard({
+    required this.form,
+    required this.locale,
+    required this.consumed,
+    required this.per,
+    required this.reference,
+    required this.onPortions,
+    required this.onConsumed,
+    required this.onUnit,
+    required this.onPer,
+    required this.onReference,
+    required this.error,
+    required this.fill,
+  });
+
+  final EntryFormState form;
+  final String locale;
+  final TextEditingController consumed;
+  final TextEditingController per;
+  final TextEditingController reference;
+  final ValueChanged<int> onPortions;
+  final ValueChanged<String> onConsumed;
+  final ValueChanged<QuantityUnit> onUnit;
+  final ValueChanged<String> onPer;
+  final ValueChanged<String> onReference;
+
+  final String? Function(EntryFormField) error;
+  final Color? Function(EntryFormField) fill;
+
+  static const _radius = 20.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final portionGrams = form.portionGrams;
+    final unitSymbol = quantityUnitSymbol(l10n, form.unit);
+    final protein = form.amount?.proteinGrams;
+    // The divider color of the theme is the card's own in the dark theme.
+    Widget divider() =>
+        Divider(height: 1, color: colors.textSecondary.withValues(alpha: 0.25));
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceRaised,
+        borderRadius: BorderRadius.circular(_radius),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (portionGrams != null) ...[
+                  _CalculationLine(
+                    operator: null,
+                    child: Row(
+                      children: [
+                        _PortionCounter(
+                          count: form.portionCount,
+                          locale: locale,
+                          onChanged: onPortions,
+                        ),
+                        const SizedBox(width: 8),
+                        const _Operator('×'),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                form.portionLabel ?? l10n.formPortion,
+                                style: textTheme.bodyLarge,
+                              ),
+                              Text(
+                                '${formatGrams(portionGrams, locale)} '
+                                '$unitSymbol',
+                                style: textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  divider(),
+                ],
+                _CalculationLine(
+                  operator: portionGrams == null ? null : '=',
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.formQuantity,
+                          style: textTheme.bodyLarge,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 150,
+                        child: _GramsField(
+                          controller: consumed,
+                          unit: form.unit,
+                          onUnitChanged: form.picked ? null : onUnit,
+                          onChanged: onConsumed,
+                          errorText: error(EntryFormField.consumed),
+                          fillColor: fill(EntryFormField.consumed),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                divider(),
+                _CalculationLine(
+                  operator: '×',
+                  child: form.picked
+                      ? _LockedProtein(form: form)
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _GramsField(
+                                controller: per,
+                                decimal: true,
+                                onChanged: onPer,
+                                errorText: error(
+                                  EntryFormField.proteinPerReference,
+                                ),
+                                fillColor: fill(
+                                  EntryFormField.proteinPerReference,
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
+                              child: Text(
+                                l10n.formPer,
+                                style: textTheme.bodyLarge!.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: _GramsField(
+                                controller: reference,
+                                unit: form.unit,
+                                onChanged: onReference,
+                                errorText: error(EntryFormField.reference),
+                                fillColor: fill(EntryFormField.reference),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
+            decoration: const BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(_radius),
+              ),
+            ),
+            child: Row(
+              children: [
+                const _Operator('=', color: AppColors.onAccent),
+                Expanded(
+                  child: Text(
+                    l10n.formProteinTotal,
+                    style: textTheme.bodyLarge!.copyWith(
+                      color: AppColors.onAccent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  protein == null
+                      ? '–'
+                      : l10n.grams(formatProtein(protein, locale)),
+                  style: textTheme.displaySmall!.copyWith(
+                    color: AppColors.onAccent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One line of the [_CalculationCard], after the column of its operators.
+class _CalculationLine extends StatelessWidget {
+  const _CalculationLine({required this.operator, required this.child});
+
+  /// × or =, none on the first line.
+  final String? operator;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final operator = this.operator;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 60),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            if (operator != null) _Operator(operator),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Operator extends StatelessWidget {
+  const _Operator(this.symbol, {this.color});
+
+  final String symbol;
+
+  /// The secondary text color if null.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 20,
+    child: ExcludeSemantics(
+      child: Text(
+        symbol,
+        style: Theme.of(context).textTheme.bodyLarge!
+            .copyWith(color: color ?? AppColors.of(context).textSecondary),
+      ),
+    ),
+  );
+}
+
+/// Protein content of the common food or product picked, which the entry
+/// takes as it is: the cross of the name field takes it away to type
+/// another.
+class _LockedProtein extends StatelessWidget {
+  const _LockedProtein({required this.form});
+
+  final EntryFormState form;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final locale = context.localeName;
+    final per = parseGrams(form.proteinPerReference) ?? 0;
+    final reference = parseGrams(form.reference) ?? defaultReferenceGrams;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.formProteinLine, style: textTheme.bodyLarge),
+              // Where the value comes from: the Ciqual table, or a product
+              // of the user, marked like the products among the
+              // suggestions.
+              if (form.fromCiqual)
+                Text(l10n.formCiqual, style: textTheme.bodySmall)
+              else
+                Row(
+                  children: [
+                    Icon(
+                      LucideIcons.shoppingBasket,
+                      size: 13,
+                      color: AppColors.of(context).textSecondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(l10n.formSavedSource, style: textTheme.bodySmall),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        Text(
+          l10n.formPerReference(
+            l10n.grams(formatProtein(per, locale)),
+            '${formatGrams(reference, locale)} '
+            '${quantityUnitSymbol(l10n, form.unit)}',
+          ),
+          style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+}
+
+/// Number of portions of the quantity, with buttons to the whole number
+/// below or above it; a count typed in grams can fall between two.
+class _PortionCounter extends StatelessWidget {
+  const _PortionCounter({
+    required this.count,
+    required this.locale,
+    required this.onChanged,
+  });
+
+  /// Null while the quantity is not valid.
+  final double? count;
+  final String locale;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final count = this.count;
+    final whole = count != null && (count - count.round()).abs() < 1e-9;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: count != null && count > 1 + 1e-9
+                ? () => onChanged(stepPortions(count, up: false))
+                : null,
+            tooltip: l10n.lessPortion,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(LucideIcons.minus, size: 20),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 32),
+            child: Text(
+              count == null ? '–' : NumberFormat('#0.#', locale).format(count),
+              textAlign: TextAlign.center,
+              style: textTheme.titleMedium!.copyWith(
+                color: count == null || whole ? null : colors.accentText,
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: count == null || count < maxPortions - 1e-9
+                ? () => onChanged(
+                    count == null ? 1 : stepPortions(count, up: true),
+                  )
+                : null,
+            tooltip: l10n.morePortion,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(LucideIcons.plus, size: 20),
+          ),
         ],
       ),
     );

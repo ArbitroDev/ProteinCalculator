@@ -55,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -130,6 +130,10 @@ class AppDatabase extends _$AppDatabase {
           schema.appSettings,
           schema.appSettings.creatineDoseGrams,
         );
+      },
+      from13To14: (m, schema) async {
+        await m.addColumn(schema.entries, schema.entries.portionLabel);
+        await m.addColumn(schema.entries, schema.entries.portionGrams);
       },
     ),
     beforeOpen: (details) async {

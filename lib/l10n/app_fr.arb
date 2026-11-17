@@ -372,9 +372,9 @@
       }
     }
   },
-  "suggestionsTitle": "Produits enregistrés",
+  "suggestionsTitle": "Suggestions",
   "@suggestionsTitle": {
-    "description": "Title of the product suggestions under the name field."
+    "description": "Title of the suggestions under the name field: saved products and common foods."
   },
   "saveAsProduct": "Enregistrer comme produit",
   "@saveAsProduct": {
@@ -1047,5 +1047,57 @@
         "type": "String"
       }
     }
+  },
+  "formCalculation": "Calcul",
+  "@formCalculation": {
+    "description": "Label of the card computing the protein of an entry from its quantity."
+  },
+  "formQuantity": "Quantité",
+  "@formQuantity": {
+    "description": "Line of the quantity consumed in the calculation card."
+  },
+  "formProteinLine": "Protéines",
+  "@formProteinLine": {
+    "description": "Line of the protein content, and of the protein of the entry, in the calculation card."
+  },
+  "formCiqual": "Ciqual",
+  "@formCiqual": {
+    "description": "Source of the protein content of a common food, the French Ciqual table: kept as is."
+  },
+  "formPerReference": "{protein} / {reference}",
+  "@formPerReference": {
+    "description": "Protein content for a reference quantity, both already formatted, as in '12.7 g / 100 g'.",
+    "placeholders": {
+      "protein": {
+        "type": "String"
+      },
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "lessPortion": "Une portion de moins",
+  "@lessPortion": {
+    "description": "Screen reader text of the minus button of the portion counter of the form."
+  },
+  "morePortion": "Une portion de plus",
+  "@morePortion": {
+    "description": "Screen reader text of the plus button of the portion counter of the form."
+  },
+  "savedProduct": "Produit enregistré",
+  "@savedProduct": {
+    "description": "Screen reader text of the basket marking a saved product among the suggestions."
+  },
+  "formProteinTotal": "Protéines totales",
+  "@formProteinTotal": {
+    "description": "Protein of the entry, at the bottom of the calculation card."
+  },
+  "formClearPick": "Retirer le produit choisi",
+  "@formClearPick": {
+    "description": "Tooltip of the cross in the name field taking away the suggestion picked and its values."
+  },
+  "formSavedSource": "Enregistré",
+  "@formSavedSource": {
+    "description": "Source of the protein content of a saved product picked, under the protein line of the calculation card, after the basket of the products."
   }
 }

@@ -12,6 +12,7 @@ import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/food_facts/food_facts.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
+import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_notifier.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
@@ -33,6 +34,20 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(() => now),
+        commonFoodsProvider.overrideWith(
+          (ref) async => const [
+            CommonFood(
+              ciqualCode: 22000,
+              family: 'eggs',
+              nameFr: 'Œuf',
+              nameEn: 'Egg',
+              proteinPer100: 12.7,
+              portionFr: '1 œuf moyen',
+              portionEn: '1 medium egg',
+              portionGrams: 50,
+            ),
+          ],
+        ),
         openFoodFactsProvider.overrideWithValue(
           OpenFoodFacts(
             MockClient((_) async => foodFacts()),
@@ -974,6 +989,225 @@ void main() {
       expect(outcome.problem, isNull);
       expect(asked, isFalse);
       expect(stateOf(args).barcode, weighed);
+    });
+  });
+
+  group('portions', () {
+    const args = NewEntryArgs();
+    const egg = CommonFood(
+      ciqualCode: 22000,
+      family: 'eggs',
+      nameFr: 'Œuf',
+      nameEn: 'Egg',
+      proteinPer100: 12.7,
+      portionFr: '1 œuf moyen',
+      portionEn: '1 medium egg',
+      portionGrams: 50,
+    );
+
+    test('picking a food fills one portion', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'fr');
+
+      final state = stateOf(args);
+      expect(state.name, 'Œuf');
+      expect(state.mode, EntryMode.perQuantity);
+      expect(state.consumed, '50');
+      expect(state.proteinPerReference, '12.7');
+      expect(state.reference, '100');
+      expect(state.portionLabel, '1 œuf moyen');
+      expect(state.portionGrams, 50);
+      expect(state.portionCount, 1);
+      expect(state.fromCiqual, isTrue);
+    });
+
+    test('counts portions, and typed grams between two', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'en');
+
+      expect(form.setPortionCount(3), '150');
+      expect(stateOf(args).portionCount, 3);
+      expect(stateOf(args).amount?.proteinGrams, 19.1);
+
+      form.setConsumed('70');
+      expect(stateOf(args).portionCount, closeTo(1.4, 1e-9));
+    });
+
+    test('an empty quantity has no count', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setConsumed('');
+      expect(stateOf(args).portionCount, isNull);
+      expect(stateOf(args).amount, isNull);
+
+      form.setConsumed('0');
+      expect(stateOf(args).portionCount, isNull);
+    });
+
+    test('a product counts in its usual portion and unit', () async {
+      final id = await db.productsDao.insertProduct(
+        name: 'Lait',
+        amount: const PerQuantityAmount(
+          consumedGrams: 250,
+          proteinPerReference: 3.4,
+          referenceGrams: 100,
+          unit: QuantityUnit.milliliters,
+        ),
+        createdAt: DateTime(2026, 9, 1),
+      );
+      final form = await open(args);
+      form.applyProduct((await db.productsDao.getProduct(id))!);
+
+      final state = stateOf(args);
+      expect(state.portionGrams, 250);
+      expect(state.portionLabel, isNull);
+      expect(state.unit, QuantityUnit.milliliters);
+      expect(state.fromCiqual, isFalse);
+      // Its protein content is taken as it is, like a common food's.
+      expect(state.picked, isTrue);
+      expect(form.setPortionCount(2), '500');
+    });
+
+    test(
+      'another name unlocks the values, until a suggestion is picked',
+      () async {
+        await addProduct('Skyr');
+        await container.read(commonFoodsProvider.future);
+        final form = await open(args);
+        form.applyFood(egg, 'fr');
+
+        // Still the name of a common food, or of a product: locked.
+        form.setName('Egg');
+        expect(stateOf(args).picked, isTrue);
+        form.setName('skyr');
+        expect(stateOf(args).picked, isTrue);
+
+        form.setName('Œufs du marché');
+        expect(stateOf(args).picked, isFalse);
+        expect(stateOf(args).fromCiqual, isFalse);
+        expect(stateOf(args).portionGrams, 50);
+
+        // Typing a known name again does not lock it back.
+        form.setName('Œuf');
+        expect(stateOf(args).picked, isFalse);
+        form.applyFood(egg, 'fr');
+        expect(stateOf(args).picked, isTrue);
+      },
+    );
+
+    test('renaming keeps the portion, direct mode drops it', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setName('Œufs du marché');
+      expect(stateOf(args).portionGrams, 50);
+
+      form.setMode(EntryMode.direct);
+      expect(stateOf(args).portionGrams, isNull);
+      expect(stateOf(args).portionLabel, isNull);
+    });
+
+    test('editing the Ciqual value no longer shows it as such', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setProteinPerReference('13');
+      expect(stateOf(args).fromCiqual, isFalse);
+      expect(stateOf(args).portionGrams, 50);
+    });
+
+    test('an entry reopens with its portion', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'fr');
+      form.setPortionCount(2);
+      expect(await form.submit(), isTrue);
+
+      final entry = (await todayEntries()).single;
+      expect(entry.portionLabel, '1 œuf moyen');
+      expect(entry.portionGrams, 50);
+
+      final edit = EditEntryArgs(entry.id);
+      await open(edit);
+      expect(stateOf(edit).portionLabel, '1 œuf moyen');
+      expect(stateOf(edit).portionCount, 2);
+    });
+
+    test('an entry typed directly keeps no portion', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setMode(EntryMode.direct)
+        ..setProtein('6');
+      expect(await form.submit(), isTrue);
+
+      final entry = (await todayEntries()).single;
+      expect(entry.portionGrams, isNull);
+      expect(entry.portionLabel, isNull);
+    });
+
+    test('a drink counts in milliliters', () async {
+      final form = await open(args);
+      form.applyFood(
+        const CommonFood(
+          ciqualCode: 19041,
+          family: 'dairy',
+          nameFr: 'Lait demi-écrémé',
+          nameEn: 'Semi-skimmed milk',
+          proteinPer100: 3.4,
+          portionFr: '1 verre',
+          portionEn: '1 glass',
+          portionGrams: 200,
+          unit: QuantityUnit.milliliters,
+        ),
+        'fr',
+      );
+
+      expect(stateOf(args).unit, QuantityUnit.milliliters);
+      expect(stateOf(args).consumed, '200');
+      expect(stateOf(args).amount?.proteinGrams, 6.8);
+    });
+
+    test('the cross takes away the food picked and its portion', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'fr');
+      expect(stateOf(args).picked, isTrue);
+
+      form.clearPick();
+
+      final state = stateOf(args);
+      expect(state.picked, isFalse);
+      expect(state.name, '');
+      expect(state.consumed, '');
+      expect(state.proteinPerReference, '');
+      expect(state.portionGrams, isNull);
+      expect(state.fromCiqual, isFalse);
+    });
+
+    test('a new entry from a product takes it as picked', () async {
+      final id = await addProduct('Skyr');
+      final fromProduct = NewEntryArgs(productId: id);
+      await open(fromProduct);
+
+      expect(stateOf(fromProduct).picked, isTrue);
+      expect(stateOf(fromProduct).portionGrams, 150);
+    });
+
+    test('an old entry opens without counter', () async {
+      final id = await db.entriesDao.insertEntry(
+        name: 'Lentilles',
+        amount: const PerQuantityAmount(
+          consumedGrams: 200,
+          proteinPerReference: 9,
+          referenceGrams: 100,
+        ),
+        createdAt: now,
+      );
+      final edit = EditEntryArgs(id);
+      await open(edit);
+
+      expect(stateOf(edit).portionGrams, isNull);
+      expect(stateOf(edit).portionCount, isNull);
     });
   });
 }

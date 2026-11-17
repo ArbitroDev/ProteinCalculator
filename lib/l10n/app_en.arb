@@ -75,7 +75,7 @@
   "formToday": "Today",
   "formYesterday": "Yesterday",
   "formDayAt": "{day} at {time}",
-  "suggestionsTitle": "Saved products",
+  "suggestionsTitle": "Suggestions",
   "saveAsProduct": "Save as a product",
   "save": "Save",
   "errorRequired": "Enter a quantity.",
@@ -211,5 +211,16 @@
   "creatineMark": "{count, plural, =1{contains creatine} other{contains {count} doses of creatine}}",
   "productBarcodeMark": "has a barcode",
   "productCopyHint": "create a product from this one",
-  "creatineGrams": "{grams} of creatine"
+  "creatineGrams": "{grams} of creatine",
+  "formCalculation": "Calculation",
+  "formQuantity": "Quantity",
+  "formProteinLine": "Protein",
+  "formCiqual": "Ciqual",
+  "formPerReference": "{protein} / {reference}",
+  "lessPortion": "One portion less",
+  "morePortion": "One portion more",
+  "savedProduct": "Saved product",
+  "formProteinTotal": "Total protein",
+  "formClearPick": "Remove the product picked",
+  "formSavedSource": "Saved"
 }

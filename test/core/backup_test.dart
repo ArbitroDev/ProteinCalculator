@@ -267,6 +267,45 @@ void main() {
     expect(backup.creatineDoseGrams, isNull);
   });
 
+  test('keeps the portion of entries', () async {
+    await source.entriesDao.insertEntry(
+      name: 'Œuf',
+      amount: const PerQuantityAmount(
+        consumedGrams: 100,
+        proteinPerReference: 12.7,
+        referenceGrams: 100,
+      ),
+      createdAt: DateTime(2026, 10, 1, 8),
+      portionLabel: '1 œuf moyen',
+      portionGrams: 50,
+    );
+    final target = openTestDatabase();
+    addTearDown(target.close);
+
+    await restoreBackup(target, parseBackup(await export()));
+
+    final egg = (await target.select(target.entries).get()).singleWhere(
+      (e) => e.name == 'Œuf',
+    );
+    expect(egg.portionLabel, '1 œuf moyen');
+    expect(egg.portionGrams, 50);
+  });
+
+  test('backup of version 8 restores entries without portion', () async {
+    final json = jsonDecode(await export()) as Map<String, dynamic>;
+    json['version'] = 8;
+    for (final entry in rows(json, 'entries')) {
+      entry
+        ..remove('portionLabel')
+        ..remove('portionGrams');
+    }
+
+    final backup = parseBackup(jsonEncode(json));
+
+    expect(backup.entries.map((e) => e.portionGrams.value), [null, null]);
+    expect(backup.entries.map((e) => e.portionLabel.value), [null, null]);
+  });
+
   test('keeps the unit of quantities and the barcodes of products', () async {
     const milk = PerQuantityAmount(
       consumedGrams: 250,
@@ -486,6 +525,18 @@ void main() {
     test('with creatine doses but no dose grams', () async {
       final json = await exported();
       rows(json, 'entries').first['creatineDoses'] = 1;
+      expectInvalid(jsonEncode(json));
+    });
+
+    test('with a portion label without its grams', () async {
+      final json = await exported();
+      rows(json, 'entries').first['portionLabel'] = '1 pot';
+      expectInvalid(jsonEncode(json));
+    });
+
+    test('with a portion of 0 g', () async {
+      final json = await exported();
+      rows(json, 'entries').first['portionGrams'] = 0.0;
       expectInvalid(jsonEncode(json));
     });
 

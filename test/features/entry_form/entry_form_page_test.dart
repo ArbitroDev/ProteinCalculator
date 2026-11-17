@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/food_facts/food_facts.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
+import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 
@@ -246,7 +248,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.ancestor(
-            of: find.text('Saved products'),
+            of: find.text('Suggestions'),
             matching: find.byType(Row),
           ),
           matching: find.byType(IconButton),
@@ -265,8 +267,116 @@ void main() {
       await tester.tap(find.text('Skyr'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Saved products'), findsNothing);
+      expect(find.text('Suggestions'), findsNothing);
       expect(tester.widget<TextField>(fields.first).controller!.text, 'Skyr');
+      await disposeApp(tester, db);
+    });
+
+    /// Types [name] once the common foods are read: the asset is read in
+    /// real time, outside the fake time of widget tests, and not from the
+    /// cache of an earlier test. The shaker then listens to the
+    /// accelerometer, which tests do not have.
+    Future<void> typeFood(WidgetTester tester, String name) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      for (final channel in [
+        'dev.fluttercommunity.plus/sensors/method',
+        'dev.fluttercommunity.plus/sensors/accelerometer',
+      ]) {
+        messenger.setMockMethodCallHandler(
+          MethodChannel(channel),
+          (_) async => null,
+        );
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(MethodChannel(channel), null),
+        );
+      }
+      rootBundle.evict(commonFoodsAsset);
+      await pumpApp(tester, db);
+      await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(fields.first);
+      await tester.enterText(fields.first, name);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder basketOf(String name) => find.descendant(
+      of: find.widgetWithText(InkWell, name),
+      matching: find.byIcon(LucideIcons.shoppingBasket),
+    );
+
+    testWidgets('mark saved products with the basket, not common foods', (
+      tester,
+    ) async {
+      await typeFood(tester, 'sk');
+      expect(basketOf('Skyr'), findsOneWidget);
+
+      await tester.enterText(fields.first, 'egg');
+      await tester.pumpAndSettle();
+      expect(find.text('Egg'), findsOneWidget);
+      expect(basketOf('Egg'), findsNothing);
+      await disposeApp(tester, db);
+    });
+
+    testWidgets('mark the protein of a saved product as saved', (tester) async {
+      await db.productsDao.insertProduct(
+        name: 'Skyr nature',
+        amount: const PerQuantityAmount(
+          consumedGrams: 150,
+          proteinPerReference: 10,
+          referenceGrams: 100,
+        ),
+        createdAt: DateTime(2026),
+      );
+      await typeFood(tester, 'skyr n');
+      await tester.tap(find.text('Skyr nature'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Saved'), findsOneWidget);
+      expect(find.text('Ciqual'), findsNothing);
+      expect(find.text('10 g / 100 g'), findsOneWidget);
+      await disposeApp(tester, db);
+    });
+
+    testWidgets('count a common food in portions', (tester) async {
+      await typeFood(tester, 'egg');
+      await tester.tap(find.text('Egg'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Calculation'), findsOneWidget);
+      expect(find.text('1 medium egg'), findsOneWidget);
+      expect(find.text('Ciqual'), findsOneWidget);
+      expect(find.text('6.4 g'), findsOneWidget);
+
+      final more = find.byTooltip('One portion more');
+      await tester.ensureVisible(more);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(find.text('100'), findsOneWidget);
+      expect(find.text('12.7 g'), findsOneWidget);
+
+      // Its protein content cannot be typed over: quantity field only.
+      expect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == '_CalculationCard',
+          ),
+          matching: find.byType(TextField),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+      await tester.pumpAndSettle();
+      final entry = await db.select(db.entries).getSingle();
+      expect(entry.name, 'Egg');
+      expect(entry.proteinGrams, 12.7);
+      expect(entry.portionLabel, '1 medium egg');
+      expect(entry.portionGrams, 50);
       await disposeApp(tester, db);
     });
   });

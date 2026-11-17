@@ -118,13 +118,16 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
       (select(entries)..where((e) => e.id.equals(id))).getSingleOrNull();
 
   /// Adds an entry, a use of the product having the same name. Its
-  /// [creatineDoses] take the grams of the dose in force.
+  /// [creatineDoses] take the grams of the dose in force. [portionGrams] and
+  /// [portionLabel] are the portion the quantity was counted in, if any.
   Future<int> insertEntry({
     String? name,
     required ProteinAmount amount,
     required DateTime createdAt,
     bool fromWatch = false,
     int creatineDoses = 0,
+    String? portionLabel,
+    double? portionGrams,
   }) {
     final columns = amountColumns(amount);
     return transaction(() async {
@@ -146,6 +149,8 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
           creatineDoseGrams: Value(
             creatineDoses > 0 ? await _creatineDoseGrams() : null,
           ),
+          portionLabel: Value(portionGrams == null ? null : portionLabel),
+          portionGrams: Value(portionGrams),
         ),
       );
       await attachedDatabase.refreshUses(entryNameKey(name));
