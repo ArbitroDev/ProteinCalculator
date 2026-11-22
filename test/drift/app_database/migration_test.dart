@@ -11,6 +11,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v12.dart' as v12;
 import 'generated/schema_v13.dart' as v13;
 import 'generated/schema_v14.dart' as v14;
+import 'generated/schema_v15.dart' as v15;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
@@ -548,8 +549,7 @@ void main() {
     );
   });
 
-  test('migration from v13, the version of 1.5.0, to v14 keeps the data, '
-      'without portions', () async {
+  test('migration from v13 to v14 keeps the data', () async {
     await verifier.testWithDataIntegrity(
       oldVersion: 13,
       newVersion: 14,
@@ -557,9 +557,67 @@ void main() {
       createNew: v14.DatabaseAtV14.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
+        batch
+          ..insert(
+            oldDb.entries,
+            const v13.EntriesData(
+              id: 1,
+              name: 'Skyr',
+              nameKey: 'skyr',
+              mode: 'direct',
+              proteinGrams: 15,
+              createdAt: 1790000000,
+              dayKey: 20260921,
+              slot: 'morning',
+              fromWatch: 0,
+              unit: 'grams',
+              creatineDoses: 1,
+              creatineDoseGrams: 5,
+            ),
+          )
+          ..insert(
+            oldDb.products,
+            const v13.ProductsData(
+              id: 1,
+              name: 'Skyr',
+              nameKey: 'skyr',
+              mode: 'direct',
+              proteinGrams: 15,
+              useCount: 1,
+              createdAt: 1790000000,
+              isFavorite: 0,
+              routine: 'none',
+              unit: 'grams',
+              creatineDoses: 0,
+            ),
+          );
+      },
+      validateItems: (newDb) async {
+        final entry = await newDb.select(newDb.entries).getSingle();
+        expect(entry.proteinGrams, 15);
+        expect(entry.creatineDoses, 1);
+        expect(entry.creatineDoseGrams, 5);
+        final product = await newDb.select(newDb.products).getSingle();
+        expect(product.name, 'Skyr');
+        expect(await newDb.select(newDb.hevySessions).get(), isEmpty);
+        final settings = await newDb.select(newDb.appSettings).getSingle();
+        expect(settings.hevyImportedAt, equals(null));
+      },
+    );
+  });
+
+  test('migration from v14, the version of 1.6.0, to v15 keeps the data, '
+      'without portions', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 14,
+      newVersion: 15,
+      createOld: v14.DatabaseAtV14.new,
+      createNew: v15.DatabaseAtV15.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
         batch.insert(
           oldDb.entries,
-          const v13.EntriesData(
+          const v14.EntriesData(
             id: 1,
             name: 'Lentilles',
             nameKey: 'lentilles',

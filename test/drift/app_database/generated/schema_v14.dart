@@ -136,22 +136,6 @@ class Entries extends Table with TableInfo<Entries, EntriesData> {
         requiredDuringInsert: false,
         $customConstraints: 'NULL',
       );
-  late final GeneratedColumn<String> portionLabel = GeneratedColumn<String>(
-    'portion_label',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<double> portionGrams = GeneratedColumn<double>(
-    'portion_grams',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -169,8 +153,6 @@ class Entries extends Table with TableInfo<Entries, EntriesData> {
     unit,
     creatineDoses,
     creatineDoseGrams,
-    portionLabel,
-    portionGrams,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -243,14 +225,6 @@ class Entries extends Table with TableInfo<Entries, EntriesData> {
         DriftSqlType.double,
         data['${effectivePrefix}creatine_dose_grams'],
       ),
-      portionLabel: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}portion_label'],
-      ),
-      portionGrams: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}portion_grams'],
-      ),
     );
   }
 
@@ -279,8 +253,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
   final String unit;
   final int creatineDoses;
   final double? creatineDoseGrams;
-  final String? portionLabel;
-  final double? portionGrams;
   const EntriesData({
     required this.id,
     this.name,
@@ -297,8 +269,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     required this.unit,
     required this.creatineDoses,
     this.creatineDoseGrams,
-    this.portionLabel,
-    this.portionGrams,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -330,12 +300,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     if (!nullToAbsent || creatineDoseGrams != null) {
       map['creatine_dose_grams'] = Variable<double>(creatineDoseGrams);
     }
-    if (!nullToAbsent || portionLabel != null) {
-      map['portion_label'] = Variable<String>(portionLabel);
-    }
-    if (!nullToAbsent || portionGrams != null) {
-      map['portion_grams'] = Variable<double>(portionGrams);
-    }
     return map;
   }
 
@@ -366,12 +330,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       creatineDoseGrams: creatineDoseGrams == null && nullToAbsent
           ? const Value.absent()
           : Value(creatineDoseGrams),
-      portionLabel: portionLabel == null && nullToAbsent
-          ? const Value.absent()
-          : Value(portionLabel),
-      portionGrams: portionGrams == null && nullToAbsent
-          ? const Value.absent()
-          : Value(portionGrams),
     );
   }
 
@@ -400,8 +358,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       creatineDoseGrams: serializer.fromJson<double?>(
         json['creatineDoseGrams'],
       ),
-      portionLabel: serializer.fromJson<String?>(json['portionLabel']),
-      portionGrams: serializer.fromJson<double?>(json['portionGrams']),
     );
   }
   @override
@@ -423,8 +379,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       'unit': serializer.toJson<String>(unit),
       'creatineDoses': serializer.toJson<int>(creatineDoses),
       'creatineDoseGrams': serializer.toJson<double?>(creatineDoseGrams),
-      'portionLabel': serializer.toJson<String?>(portionLabel),
-      'portionGrams': serializer.toJson<double?>(portionGrams),
     };
   }
 
@@ -444,8 +398,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     String? unit,
     int? creatineDoses,
     Value<double?> creatineDoseGrams = const Value.absent(),
-    Value<String?> portionLabel = const Value.absent(),
-    Value<double?> portionGrams = const Value.absent(),
   }) => EntriesData(
     id: id ?? this.id,
     name: name.present ? name.value : this.name,
@@ -470,8 +422,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     creatineDoseGrams: creatineDoseGrams.present
         ? creatineDoseGrams.value
         : this.creatineDoseGrams,
-    portionLabel: portionLabel.present ? portionLabel.value : this.portionLabel,
-    portionGrams: portionGrams.present ? portionGrams.value : this.portionGrams,
   );
   EntriesData copyWithCompanion(EntriesCompanion data) {
     return EntriesData(
@@ -502,12 +452,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       creatineDoseGrams: data.creatineDoseGrams.present
           ? data.creatineDoseGrams.value
           : this.creatineDoseGrams,
-      portionLabel: data.portionLabel.present
-          ? data.portionLabel.value
-          : this.portionLabel,
-      portionGrams: data.portionGrams.present
-          ? data.portionGrams.value
-          : this.portionGrams,
     );
   }
 
@@ -528,9 +472,7 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
           ..write('fromWatch: $fromWatch, ')
           ..write('unit: $unit, ')
           ..write('creatineDoses: $creatineDoses, ')
-          ..write('creatineDoseGrams: $creatineDoseGrams, ')
-          ..write('portionLabel: $portionLabel, ')
-          ..write('portionGrams: $portionGrams')
+          ..write('creatineDoseGrams: $creatineDoseGrams')
           ..write(')'))
         .toString();
   }
@@ -552,8 +494,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     unit,
     creatineDoses,
     creatineDoseGrams,
-    portionLabel,
-    portionGrams,
   );
   @override
   bool operator ==(Object other) =>
@@ -573,9 +513,7 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
           other.fromWatch == this.fromWatch &&
           other.unit == this.unit &&
           other.creatineDoses == this.creatineDoses &&
-          other.creatineDoseGrams == this.creatineDoseGrams &&
-          other.portionLabel == this.portionLabel &&
-          other.portionGrams == this.portionGrams);
+          other.creatineDoseGrams == this.creatineDoseGrams);
 }
 
 class EntriesCompanion extends UpdateCompanion<EntriesData> {
@@ -594,8 +532,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
   final Value<String> unit;
   final Value<int> creatineDoses;
   final Value<double?> creatineDoseGrams;
-  final Value<String?> portionLabel;
-  final Value<double?> portionGrams;
   const EntriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -612,8 +548,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     this.unit = const Value.absent(),
     this.creatineDoses = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
-    this.portionLabel = const Value.absent(),
-    this.portionGrams = const Value.absent(),
   });
   EntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -631,8 +565,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     this.unit = const Value.absent(),
     this.creatineDoses = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
-    this.portionLabel = const Value.absent(),
-    this.portionGrams = const Value.absent(),
   }) : mode = Value(mode),
        proteinGrams = Value(proteinGrams),
        createdAt = Value(createdAt),
@@ -653,8 +585,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     Expression<String>? unit,
     Expression<int>? creatineDoses,
     Expression<double>? creatineDoseGrams,
-    Expression<String>? portionLabel,
-    Expression<double>? portionGrams,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -673,8 +603,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
       if (unit != null) 'unit': unit,
       if (creatineDoses != null) 'creatine_doses': creatineDoses,
       if (creatineDoseGrams != null) 'creatine_dose_grams': creatineDoseGrams,
-      if (portionLabel != null) 'portion_label': portionLabel,
-      if (portionGrams != null) 'portion_grams': portionGrams,
     });
   }
 
@@ -694,8 +622,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     Value<String>? unit,
     Value<int>? creatineDoses,
     Value<double?>? creatineDoseGrams,
-    Value<String?>? portionLabel,
-    Value<double?>? portionGrams,
   }) {
     return EntriesCompanion(
       id: id ?? this.id,
@@ -713,8 +639,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
       unit: unit ?? this.unit,
       creatineDoses: creatineDoses ?? this.creatineDoses,
       creatineDoseGrams: creatineDoseGrams ?? this.creatineDoseGrams,
-      portionLabel: portionLabel ?? this.portionLabel,
-      portionGrams: portionGrams ?? this.portionGrams,
     );
   }
 
@@ -768,12 +692,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     if (creatineDoseGrams.present) {
       map['creatine_dose_grams'] = Variable<double>(creatineDoseGrams.value);
     }
-    if (portionLabel.present) {
-      map['portion_label'] = Variable<String>(portionLabel.value);
-    }
-    if (portionGrams.present) {
-      map['portion_grams'] = Variable<double>(portionGrams.value);
-    }
     return map;
   }
 
@@ -794,9 +712,7 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
           ..write('fromWatch: $fromWatch, ')
           ..write('unit: $unit, ')
           ..write('creatineDoses: $creatineDoses, ')
-          ..write('creatineDoseGrams: $creatineDoseGrams, ')
-          ..write('portionLabel: $portionLabel, ')
-          ..write('portionGrams: $portionGrams')
+          ..write('creatineDoseGrams: $creatineDoseGrams')
           ..write(')'))
         .toString();
   }
@@ -1753,6 +1669,14 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSettingsData> {
         requiredDuringInsert: false,
         $customConstraints: 'NULL',
       );
+  late final GeneratedColumn<int> hevyImportedAt = GeneratedColumn<int>(
+    'hevy_imported_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1767,6 +1691,7 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSettingsData> {
     scanNoticeSeen,
     creatineEnabled,
     creatineDoseGrams,
+    hevyImportedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1827,6 +1752,10 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSettingsData> {
         DriftSqlType.double,
         data['${effectivePrefix}creatine_dose_grams'],
       ),
+      hevyImportedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hevy_imported_at'],
+      ),
     );
   }
 
@@ -1854,6 +1783,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
   final int scanNoticeSeen;
   final int creatineEnabled;
   final double? creatineDoseGrams;
+  final int? hevyImportedAt;
   const AppSettingsData({
     required this.id,
     this.dailyGoalGrams,
@@ -1867,6 +1797,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     required this.scanNoticeSeen,
     required this.creatineEnabled,
     this.creatineDoseGrams,
+    this.hevyImportedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1886,6 +1817,9 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     map['creatine_enabled'] = Variable<int>(creatineEnabled);
     if (!nullToAbsent || creatineDoseGrams != null) {
       map['creatine_dose_grams'] = Variable<double>(creatineDoseGrams);
+    }
+    if (!nullToAbsent || hevyImportedAt != null) {
+      map['hevy_imported_at'] = Variable<int>(hevyImportedAt);
     }
     return map;
   }
@@ -1908,6 +1842,9 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
       creatineDoseGrams: creatineDoseGrams == null && nullToAbsent
           ? const Value.absent()
           : Value(creatineDoseGrams),
+      hevyImportedAt: hevyImportedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hevyImportedAt),
     );
   }
 
@@ -1935,6 +1872,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
       creatineDoseGrams: serializer.fromJson<double?>(
         json['creatineDoseGrams'],
       ),
+      hevyImportedAt: serializer.fromJson<int?>(json['hevyImportedAt']),
     );
   }
   @override
@@ -1953,6 +1891,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
       'scanNoticeSeen': serializer.toJson<int>(scanNoticeSeen),
       'creatineEnabled': serializer.toJson<int>(creatineEnabled),
       'creatineDoseGrams': serializer.toJson<double?>(creatineDoseGrams),
+      'hevyImportedAt': serializer.toJson<int?>(hevyImportedAt),
     };
   }
 
@@ -1969,6 +1908,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     int? scanNoticeSeen,
     int? creatineEnabled,
     Value<double?> creatineDoseGrams = const Value.absent(),
+    Value<int?> hevyImportedAt = const Value.absent(),
   }) => AppSettingsData(
     id: id ?? this.id,
     dailyGoalGrams: dailyGoalGrams.present
@@ -1987,6 +1927,9 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     creatineDoseGrams: creatineDoseGrams.present
         ? creatineDoseGrams.value
         : this.creatineDoseGrams,
+    hevyImportedAt: hevyImportedAt.present
+        ? hevyImportedAt.value
+        : this.hevyImportedAt,
   );
   AppSettingsData copyWithCompanion(AppSettingsCompanion data) {
     return AppSettingsData(
@@ -2024,6 +1967,9 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
       creatineDoseGrams: data.creatineDoseGrams.present
           ? data.creatineDoseGrams.value
           : this.creatineDoseGrams,
+      hevyImportedAt: data.hevyImportedAt.present
+          ? data.hevyImportedAt.value
+          : this.hevyImportedAt,
     );
   }
 
@@ -2041,7 +1987,8 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
           ..write('recentScansCollapsed: $recentScansCollapsed, ')
           ..write('scanNoticeSeen: $scanNoticeSeen, ')
           ..write('creatineEnabled: $creatineEnabled, ')
-          ..write('creatineDoseGrams: $creatineDoseGrams')
+          ..write('creatineDoseGrams: $creatineDoseGrams, ')
+          ..write('hevyImportedAt: $hevyImportedAt')
           ..write(')'))
         .toString();
   }
@@ -2060,6 +2007,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     scanNoticeSeen,
     creatineEnabled,
     creatineDoseGrams,
+    hevyImportedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2076,7 +2024,8 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
           other.recentScansCollapsed == this.recentScansCollapsed &&
           other.scanNoticeSeen == this.scanNoticeSeen &&
           other.creatineEnabled == this.creatineEnabled &&
-          other.creatineDoseGrams == this.creatineDoseGrams);
+          other.creatineDoseGrams == this.creatineDoseGrams &&
+          other.hevyImportedAt == this.hevyImportedAt);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
@@ -2092,6 +2041,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
   final Value<int> scanNoticeSeen;
   final Value<int> creatineEnabled;
   final Value<double?> creatineDoseGrams;
+  final Value<int?> hevyImportedAt;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.dailyGoalGrams = const Value.absent(),
@@ -2105,6 +2055,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     this.scanNoticeSeen = const Value.absent(),
     this.creatineEnabled = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
+    this.hevyImportedAt = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2119,6 +2070,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     this.scanNoticeSeen = const Value.absent(),
     this.creatineEnabled = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
+    this.hevyImportedAt = const Value.absent(),
   });
   static Insertable<AppSettingsData> custom({
     Expression<int>? id,
@@ -2133,6 +2085,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     Expression<int>? scanNoticeSeen,
     Expression<int>? creatineEnabled,
     Expression<double>? creatineDoseGrams,
+    Expression<int>? hevyImportedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2149,6 +2102,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
       if (scanNoticeSeen != null) 'scan_notice_seen': scanNoticeSeen,
       if (creatineEnabled != null) 'creatine_enabled': creatineEnabled,
       if (creatineDoseGrams != null) 'creatine_dose_grams': creatineDoseGrams,
+      if (hevyImportedAt != null) 'hevy_imported_at': hevyImportedAt,
     });
   }
 
@@ -2165,6 +2119,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     Value<int>? scanNoticeSeen,
     Value<int>? creatineEnabled,
     Value<double?>? creatineDoseGrams,
+    Value<int?>? hevyImportedAt,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
@@ -2180,6 +2135,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
       scanNoticeSeen: scanNoticeSeen ?? this.scanNoticeSeen,
       creatineEnabled: creatineEnabled ?? this.creatineEnabled,
       creatineDoseGrams: creatineDoseGrams ?? this.creatineDoseGrams,
+      hevyImportedAt: hevyImportedAt ?? this.hevyImportedAt,
     );
   }
 
@@ -2224,6 +2180,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     if (creatineDoseGrams.present) {
       map['creatine_dose_grams'] = Variable<double>(creatineDoseGrams.value);
     }
+    if (hevyImportedAt.present) {
+      map['hevy_imported_at'] = Variable<int>(hevyImportedAt.value);
+    }
     return map;
   }
 
@@ -2241,7 +2200,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
           ..write('recentScansCollapsed: $recentScansCollapsed, ')
           ..write('scanNoticeSeen: $scanNoticeSeen, ')
           ..write('creatineEnabled: $creatineEnabled, ')
-          ..write('creatineDoseGrams: $creatineDoseGrams')
+          ..write('creatineDoseGrams: $creatineDoseGrams, ')
+          ..write('hevyImportedAt: $hevyImportedAt')
           ..write(')'))
         .toString();
   }
@@ -3049,6 +3009,298 @@ class ScannedProductsCompanion extends UpdateCompanion<ScannedProductsData> {
   }
 }
 
+class HevySessions extends Table
+    with TableInfo<HevySessions, HevySessionsData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  HevySessions(this.attachedDatabase, [this._alias]);
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<int> startedAt = GeneratedColumn<int>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  late final GeneratedColumn<int> endedAt = GeneratedColumn<int>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
+  );
+  late final GeneratedColumn<int> dayKey = GeneratedColumn<int>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, title, startedAt, endedAt, dayKey];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hevy_sessions';
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HevySessionsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HevySessionsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ended_at'],
+      ),
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_key'],
+      )!,
+    );
+  }
+
+  @override
+  HevySessions createAlias(String alias) {
+    return HevySessions(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class HevySessionsData extends DataClass
+    implements Insertable<HevySessionsData> {
+  final int id;
+  final String title;
+  final int startedAt;
+  final int? endedAt;
+  final int dayKey;
+  const HevySessionsData({
+    required this.id,
+    required this.title,
+    required this.startedAt,
+    this.endedAt,
+    required this.dayKey,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['started_at'] = Variable<int>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<int>(endedAt);
+    }
+    map['day_key'] = Variable<int>(dayKey);
+    return map;
+  }
+
+  HevySessionsCompanion toCompanion(bool nullToAbsent) {
+    return HevySessionsCompanion(
+      id: Value(id),
+      title: Value(title),
+      startedAt: Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      dayKey: Value(dayKey),
+    );
+  }
+
+  factory HevySessionsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HevySessionsData(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      startedAt: serializer.fromJson<int>(json['startedAt']),
+      endedAt: serializer.fromJson<int?>(json['endedAt']),
+      dayKey: serializer.fromJson<int>(json['dayKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'startedAt': serializer.toJson<int>(startedAt),
+      'endedAt': serializer.toJson<int?>(endedAt),
+      'dayKey': serializer.toJson<int>(dayKey),
+    };
+  }
+
+  HevySessionsData copyWith({
+    int? id,
+    String? title,
+    int? startedAt,
+    Value<int?> endedAt = const Value.absent(),
+    int? dayKey,
+  }) => HevySessionsData(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    dayKey: dayKey ?? this.dayKey,
+  );
+  HevySessionsData copyWithCompanion(HevySessionsCompanion data) {
+    return HevySessionsData(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HevySessionsData(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('dayKey: $dayKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, title, startedAt, endedAt, dayKey);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HevySessionsData &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.dayKey == this.dayKey);
+}
+
+class HevySessionsCompanion extends UpdateCompanion<HevySessionsData> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<int> startedAt;
+  final Value<int?> endedAt;
+  final Value<int> dayKey;
+  const HevySessionsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.dayKey = const Value.absent(),
+  });
+  HevySessionsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required int startedAt,
+    this.endedAt = const Value.absent(),
+    required int dayKey,
+  }) : title = Value(title),
+       startedAt = Value(startedAt),
+       dayKey = Value(dayKey);
+  static Insertable<HevySessionsData> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<int>? startedAt,
+    Expression<int>? endedAt,
+    Expression<int>? dayKey,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (dayKey != null) 'day_key': dayKey,
+    });
+  }
+
+  HevySessionsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<int>? startedAt,
+    Value<int?>? endedAt,
+    Value<int>? dayKey,
+  }) {
+    return HevySessionsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      dayKey: dayKey ?? this.dayKey,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<int>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<int>(endedAt.value);
+    }
+    if (dayKey.present) {
+      map['day_key'] = Variable<int>(dayKey.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HevySessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('dayKey: $dayKey')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class DatabaseAtV14 extends GeneratedDatabase {
   DatabaseAtV14(QueryExecutor e) : super(e);
   late final Entries entries = Entries(this);
@@ -3057,6 +3309,7 @@ class DatabaseAtV14 extends GeneratedDatabase {
   late final GoalChanges goalChanges = GoalChanges(this);
   late final WatchRequests watchRequests = WatchRequests(this);
   late final ScannedProducts scannedProducts = ScannedProducts(this);
+  late final HevySessions hevySessions = HevySessions(this);
   late final Index entriesDayKey = Index(
     'entries_day_key',
     'CREATE INDEX entries_day_key ON entries (day_key)',
@@ -3080,6 +3333,7 @@ class DatabaseAtV14 extends GeneratedDatabase {
     goalChanges,
     watchRequests,
     scannedProducts,
+    hevySessions,
     entriesDayKey,
     entriesNameKey,
     productsBarcode,
