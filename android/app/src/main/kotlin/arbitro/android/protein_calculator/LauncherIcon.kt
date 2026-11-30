@@ -77,9 +77,11 @@ object LauncherIcon {
     }
 
     private fun setAliasEnabled(context: Context, alias: String, enabled: Boolean) {
+        // The aliases sit next to AppActivity, whose name the manifest keeps:
+        // the release build moves and renames this object, out of any package.
         val component = ComponentName(
             context.packageName,
-            "${LauncherIcon::class.java.`package`!!.name}.$alias",
+            "${AppActivity::class.java.name.substringBeforeLast('.')}.$alias",
         )
         val packageManager = context.packageManager
         // Until changed once, an alias is as the manifest declares it.
