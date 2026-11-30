@@ -46,8 +46,6 @@ class _DataPrivacyPageState extends ConsumerState<DataPrivacyPage> {
       fileName: backupFileName(now),
       bytes: utf8.encode(json),
       mimeType: 'application/json',
-      type: FileType.custom,
-      allowedExtensions: const ['json'],
     );
     if (saved != null) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.exportDone)));

@@ -13,13 +13,20 @@ No account, no ads, and your data stays on your phone.
 [![Release](https://img.shields.io/github/v/release/ArbitroDev/ProteinCalculator)](https://github.com/ArbitroDev/ProteinCalculator/releases)
 [![License: source-available](https://img.shields.io/badge/license-source--available-lightgrey)](LICENSE.md)
 
-<img src="store/en/screenshots/1.png" alt="The day, its goal and its entries in a shaker" width="240">
-<img src="store/en/screenshots/3.png" alt="The calendar of the history" width="240">
-<img src="store/en/screenshots/5.png" alt="Scanning the barcode of a product" width="240">
+<img src="store/en/screenshots/1.png" alt="Today: the goal, the entries and the shaker" width="200">
+<img src="store/en/screenshots/2.png" alt="The statistics of a month" width="200">
+<img src="store/en/screenshots/4.png" alt="The calendar of the history" width="200">
+<img src="store/en/screenshots/5.png" alt="Sharing the day as an image" width="200">
 
-<img src="store/en/wear/1.png" alt="The day on the watch" width="180">
-<img src="store/en/wear/3.png" alt="The products on the watch" width="180">
-<img src="store/en/wear/4.png" alt="The tile of the watch" width="180">
+<img src="store/en/screenshots/3.png" alt="The detail of a day, part by part" width="200">
+<img src="store/en/screenshots/6.png" alt="The saved products" width="200">
+<img src="store/en/screenshots/7.png" alt="Scanning the barcode of a product" width="200">
+<img src="store/en/screenshots/8.png" alt="A new entry worked out from a product" width="200">
+
+<img src="store/en/wear/1.png" alt="The day on the watch" width="160">
+<img src="store/en/wear/2.png" alt="The entries of the day on the watch" width="160">
+<img src="store/en/wear/3.png" alt="The products on the watch" width="160">
+<img src="store/en/wear/4.png" alt="The tile of the watch" width="160">
 
 </div>
 
@@ -39,6 +46,8 @@ No account, no ads, and your data stays on your phone.
 **Your day**
 - Set a daily goal in grams and see at a glance what you have eaten and what
   is left.
+- A shaker fills up as you eat, each part of the day (morning, afternoon,
+  evening) in its own shade, and sways when you tilt the phone.
 - Add an entry with its grams of protein, or with the amount eaten and the
   content shown on the package (for example 26 g per 100 g): the app does the
   math, in grams or milliliters.
@@ -64,6 +73,8 @@ No account, no ads, and your data stays on your phone.
 - Scan a barcode to fill in a product from
   [Open Food Facts](https://world.openfoodfacts.org), or type the code by
   hand. The app tells you when Open Food Facts updates its values.
+- The codes scanned recently stay in a list, to save them later, and a code
+  can be given to a product you already have.
 
 **Routines and reminders**
 - For a product you take every day, get a daily reminder with an *Add*
@@ -74,7 +85,8 @@ No account, no ads, and your data stays on your phone.
 **History**
 - Every day with its total, as a list or as a calendar colored by progress
   toward the goal, by creatine taken, or by Hevy workouts.
-- The detail of each day, split into morning, afternoon and evening.
+- The detail of each day, split into morning, afternoon and evening, with its
+  creatine and its workouts.
 
 **Statistics**
 - A week, a month or a year at a glance: daily protein average against the
@@ -104,7 +116,13 @@ No account, no ads, and your data stays on your phone.
 - If the data ever cannot be opened at launch, the app offers to try again or
   to start over from a backup: the unreadable data is set aside, never erased.
 
-The app is available in **English** and **French**.
+**On the watch**
+- The day, its entries and a tile with the progress, on a Wear OS watch.
+- Add a saved product or grams of protein, or delete an entry, from the
+  watch, even away from the phone: the phone catches up when they meet.
+
+The app is available in **English** and **French**, in light and dark themes
+following the phone, upright or sideways.
 
 > Protein Calculator does not give medical advice. To set a goal that suits
 > you, ask a health professional.
@@ -155,6 +173,7 @@ The full privacy policy is in [PRIVACY.md](PRIVACY.md).
 | Storage | SQLite through [Drift](https://drift.simonbinder.eu), with versioned schemas and migrations |
 | Barcode scanning | [flutter_zxing](https://pub.dev/packages/flutter_zxing) (zxing-cpp), [Open Food Facts](https://world.openfoodfacts.org) API |
 | Notifications | [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications) |
+| Home screen widget | [home_widget](https://pub.dev/packages/home_widget), drawn by the Android app |
 | Crash reports | [Sentry](https://sentry.io), opt-in |
 | Watch app | Kotlin, Compose for Wear OS, Tiles, Complications, Wearable Data Layer (`MessageClient`) |
 | CI/CD | GitHub Actions: format, analysis, tests, watch app build, and release to Google Play |
@@ -163,8 +182,8 @@ The full privacy policy is in [PRIVACY.md](PRIVACY.md).
 
 | Path | Content |
 |---|---|
-| `lib/features` | Screens of the phone app: today, products, history, statistics, scan, entry form, menu, onboarding, startup error |
-| `lib/core` | Database, domain rules, statistics, Open Food Facts client, Hevy import, link with the watch, shared widgets |
+| `lib/features` | Screens of the phone app: today, products, history, statistics, sharing, scan, entry form, menu, onboarding, startup error |
+| `lib/core` | Database, domain rules, statistics, Open Food Facts client, Hevy import, backups, notifications and daily routines, home screen widget, link with the watch, shared widgets |
 | `lib/l10n` | English and French translations |
 | `test` | Tests of the phone app |
 | `android/app` | Android project of the phone app |
@@ -172,7 +191,8 @@ The full privacy policy is in [PRIVACY.md](PRIVACY.md).
 | `android/wear/protocol` | Messages exchanged between the phone and the watch: see [PROTOCOL.md](android/wear/protocol/PROTOCOL.md) |
 | `packages/watch_link` | Local Flutter plugin linking the phone app with the watch |
 | `drift_schemas` | Saved database schemas, used to test the migrations |
-| `store` | Google Play release notes |
+| `store` | Google Play listing: descriptions, screenshots of the phone and the watch, feature graphic and release notes |
+| `tool` | Release preparation (`prepare_release.sh`) and the rendering of the store screenshots |
 
 ## Getting started
 
