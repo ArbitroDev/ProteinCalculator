@@ -186,26 +186,6 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
-          },
-          {
-            "name": "portion_label",
-            "getter_name": "portionLabel",
-            "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "portion_grams",
-            "getter_name": "portionGrams",
-            "moor_type": "double",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
           }
         ],
         "is_virtual": false,
@@ -604,6 +584,20 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "christmas_theme",
+            "getter_name": "christmasTheme",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"christmas_theme\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"christmas_theme\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('1')",
+            "default_client_dart": null,
+            "dsl_features": []
           }
         ],
         "is_virtual": false,
@@ -923,7 +917,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"entries\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"name\" TEXT NULL, \"name_key\" TEXT NULL, \"mode\" TEXT NOT NULL, \"protein_grams\" REAL NOT NULL, \"consumed_grams\" REAL NULL, \"protein_per_reference\" REAL NULL, \"reference_grams\" REAL NULL, \"created_at\" INTEGER NOT NULL, \"day_key\" INTEGER NOT NULL, \"slot\" TEXT NOT NULL DEFAULT 'morning', \"from_watch\" INTEGER NOT NULL DEFAULT 0 CHECK (\"from_watch\" IN (0, 1)), \"unit\" TEXT NOT NULL DEFAULT 'grams', \"creatine_doses\" INTEGER NOT NULL DEFAULT 0, \"creatine_dose_grams\" REAL NULL, \"portion_label\" TEXT NULL, \"portion_grams\" REAL NULL);"
+          "sql": "CREATE TABLE IF NOT EXISTS \"entries\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"name\" TEXT NULL, \"name_key\" TEXT NULL, \"mode\" TEXT NOT NULL, \"protein_grams\" REAL NOT NULL, \"consumed_grams\" REAL NULL, \"protein_per_reference\" REAL NULL, \"reference_grams\" REAL NULL, \"created_at\" INTEGER NOT NULL, \"day_key\" INTEGER NOT NULL, \"slot\" TEXT NOT NULL DEFAULT 'morning', \"from_watch\" INTEGER NOT NULL DEFAULT 0 CHECK (\"from_watch\" IN (0, 1)), \"unit\" TEXT NOT NULL DEFAULT 'grams', \"creatine_doses\" INTEGER NOT NULL DEFAULT 0, \"creatine_dose_grams\" REAL NULL);"
         }
       ]
     },
@@ -941,7 +935,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"app_settings\" (\"id\" INTEGER NOT NULL, \"daily_goal_grams\" REAL NULL, \"product_sort\" TEXT NOT NULL DEFAULT 'alphabetical', \"day_start_hour\" INTEGER NOT NULL DEFAULT 3, \"history_view\" TEXT NOT NULL DEFAULT 'list', \"crash_reports\" INTEGER NOT NULL DEFAULT 0 CHECK (\"crash_reports\" IN (0, 1)), \"slot_reminders\" INTEGER NOT NULL DEFAULT 0 CHECK (\"slot_reminders\" IN (0, 1)), \"saved_products_collapsed\" INTEGER NOT NULL DEFAULT 0 CHECK (\"saved_products_collapsed\" IN (0, 1)), \"recent_scans_collapsed\" INTEGER NOT NULL DEFAULT 0 CHECK (\"recent_scans_collapsed\" IN (0, 1)), \"scan_notice_seen\" INTEGER NOT NULL DEFAULT 0 CHECK (\"scan_notice_seen\" IN (0, 1)), \"creatine_enabled\" INTEGER NOT NULL DEFAULT 0 CHECK (\"creatine_enabled\" IN (0, 1)), \"creatine_dose_grams\" REAL NULL, \"hevy_imported_at\" INTEGER NULL, PRIMARY KEY (\"id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"app_settings\" (\"id\" INTEGER NOT NULL, \"daily_goal_grams\" REAL NULL, \"product_sort\" TEXT NOT NULL DEFAULT 'alphabetical', \"day_start_hour\" INTEGER NOT NULL DEFAULT 3, \"history_view\" TEXT NOT NULL DEFAULT 'list', \"crash_reports\" INTEGER NOT NULL DEFAULT 0 CHECK (\"crash_reports\" IN (0, 1)), \"slot_reminders\" INTEGER NOT NULL DEFAULT 0 CHECK (\"slot_reminders\" IN (0, 1)), \"saved_products_collapsed\" INTEGER NOT NULL DEFAULT 0 CHECK (\"saved_products_collapsed\" IN (0, 1)), \"recent_scans_collapsed\" INTEGER NOT NULL DEFAULT 0 CHECK (\"recent_scans_collapsed\" IN (0, 1)), \"scan_notice_seen\" INTEGER NOT NULL DEFAULT 0 CHECK (\"scan_notice_seen\" IN (0, 1)), \"creatine_enabled\" INTEGER NOT NULL DEFAULT 0 CHECK (\"creatine_enabled\" IN (0, 1)), \"creatine_dose_grams\" REAL NULL, \"hevy_imported_at\" INTEGER NULL, \"christmas_theme\" INTEGER NOT NULL DEFAULT 1 CHECK (\"christmas_theme\" IN (0, 1)), PRIMARY KEY (\"id\"));"
         }
       ]
     },

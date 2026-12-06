@@ -349,5 +349,11 @@
   "savedProduct": "Saved product",
   "formProteinTotal": "Total protein",
   "formClearPick": "Remove the product picked",
-  "formSavedSource": "Saved"
+  "formSavedSource": "Saved",
+  "menuChristmasTheme": "Christmas theme",
+  "menuChristmasThemeBody": "From December 1 to 25",
+  "christmasCountdown": "{count, plural, =1{Christmas tomorrow} other{Christmas in {count} days}}",
+  "christmasDay": "Merry Christmas",
+  "christmasDaysShort": "{count, plural, =1{day} other{days}}",
+  "christmasDayShort": "Xmas"
 }

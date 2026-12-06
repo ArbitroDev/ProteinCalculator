@@ -136,22 +136,6 @@ class Entries extends Table with TableInfo<Entries, EntriesData> {
         requiredDuringInsert: false,
         $customConstraints: 'NULL',
       );
-  late final GeneratedColumn<String> portionLabel = GeneratedColumn<String>(
-    'portion_label',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<double> portionGrams = GeneratedColumn<double>(
-    'portion_grams',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -169,8 +153,6 @@ class Entries extends Table with TableInfo<Entries, EntriesData> {
     unit,
     creatineDoses,
     creatineDoseGrams,
-    portionLabel,
-    portionGrams,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -243,14 +225,6 @@ class Entries extends Table with TableInfo<Entries, EntriesData> {
         DriftSqlType.double,
         data['${effectivePrefix}creatine_dose_grams'],
       ),
-      portionLabel: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}portion_label'],
-      ),
-      portionGrams: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}portion_grams'],
-      ),
     );
   }
 
@@ -279,8 +253,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
   final String unit;
   final int creatineDoses;
   final double? creatineDoseGrams;
-  final String? portionLabel;
-  final double? portionGrams;
   const EntriesData({
     required this.id,
     this.name,
@@ -297,8 +269,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     required this.unit,
     required this.creatineDoses,
     this.creatineDoseGrams,
-    this.portionLabel,
-    this.portionGrams,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -330,12 +300,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     if (!nullToAbsent || creatineDoseGrams != null) {
       map['creatine_dose_grams'] = Variable<double>(creatineDoseGrams);
     }
-    if (!nullToAbsent || portionLabel != null) {
-      map['portion_label'] = Variable<String>(portionLabel);
-    }
-    if (!nullToAbsent || portionGrams != null) {
-      map['portion_grams'] = Variable<double>(portionGrams);
-    }
     return map;
   }
 
@@ -366,12 +330,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       creatineDoseGrams: creatineDoseGrams == null && nullToAbsent
           ? const Value.absent()
           : Value(creatineDoseGrams),
-      portionLabel: portionLabel == null && nullToAbsent
-          ? const Value.absent()
-          : Value(portionLabel),
-      portionGrams: portionGrams == null && nullToAbsent
-          ? const Value.absent()
-          : Value(portionGrams),
     );
   }
 
@@ -400,8 +358,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       creatineDoseGrams: serializer.fromJson<double?>(
         json['creatineDoseGrams'],
       ),
-      portionLabel: serializer.fromJson<String?>(json['portionLabel']),
-      portionGrams: serializer.fromJson<double?>(json['portionGrams']),
     );
   }
   @override
@@ -423,8 +379,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       'unit': serializer.toJson<String>(unit),
       'creatineDoses': serializer.toJson<int>(creatineDoses),
       'creatineDoseGrams': serializer.toJson<double?>(creatineDoseGrams),
-      'portionLabel': serializer.toJson<String?>(portionLabel),
-      'portionGrams': serializer.toJson<double?>(portionGrams),
     };
   }
 
@@ -444,8 +398,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     String? unit,
     int? creatineDoses,
     Value<double?> creatineDoseGrams = const Value.absent(),
-    Value<String?> portionLabel = const Value.absent(),
-    Value<double?> portionGrams = const Value.absent(),
   }) => EntriesData(
     id: id ?? this.id,
     name: name.present ? name.value : this.name,
@@ -470,8 +422,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     creatineDoseGrams: creatineDoseGrams.present
         ? creatineDoseGrams.value
         : this.creatineDoseGrams,
-    portionLabel: portionLabel.present ? portionLabel.value : this.portionLabel,
-    portionGrams: portionGrams.present ? portionGrams.value : this.portionGrams,
   );
   EntriesData copyWithCompanion(EntriesCompanion data) {
     return EntriesData(
@@ -502,12 +452,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
       creatineDoseGrams: data.creatineDoseGrams.present
           ? data.creatineDoseGrams.value
           : this.creatineDoseGrams,
-      portionLabel: data.portionLabel.present
-          ? data.portionLabel.value
-          : this.portionLabel,
-      portionGrams: data.portionGrams.present
-          ? data.portionGrams.value
-          : this.portionGrams,
     );
   }
 
@@ -528,9 +472,7 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
           ..write('fromWatch: $fromWatch, ')
           ..write('unit: $unit, ')
           ..write('creatineDoses: $creatineDoses, ')
-          ..write('creatineDoseGrams: $creatineDoseGrams, ')
-          ..write('portionLabel: $portionLabel, ')
-          ..write('portionGrams: $portionGrams')
+          ..write('creatineDoseGrams: $creatineDoseGrams')
           ..write(')'))
         .toString();
   }
@@ -552,8 +494,6 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
     unit,
     creatineDoses,
     creatineDoseGrams,
-    portionLabel,
-    portionGrams,
   );
   @override
   bool operator ==(Object other) =>
@@ -573,9 +513,7 @@ class EntriesData extends DataClass implements Insertable<EntriesData> {
           other.fromWatch == this.fromWatch &&
           other.unit == this.unit &&
           other.creatineDoses == this.creatineDoses &&
-          other.creatineDoseGrams == this.creatineDoseGrams &&
-          other.portionLabel == this.portionLabel &&
-          other.portionGrams == this.portionGrams);
+          other.creatineDoseGrams == this.creatineDoseGrams);
 }
 
 class EntriesCompanion extends UpdateCompanion<EntriesData> {
@@ -594,8 +532,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
   final Value<String> unit;
   final Value<int> creatineDoses;
   final Value<double?> creatineDoseGrams;
-  final Value<String?> portionLabel;
-  final Value<double?> portionGrams;
   const EntriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -612,8 +548,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     this.unit = const Value.absent(),
     this.creatineDoses = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
-    this.portionLabel = const Value.absent(),
-    this.portionGrams = const Value.absent(),
   });
   EntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -631,8 +565,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     this.unit = const Value.absent(),
     this.creatineDoses = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
-    this.portionLabel = const Value.absent(),
-    this.portionGrams = const Value.absent(),
   }) : mode = Value(mode),
        proteinGrams = Value(proteinGrams),
        createdAt = Value(createdAt),
@@ -653,8 +585,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     Expression<String>? unit,
     Expression<int>? creatineDoses,
     Expression<double>? creatineDoseGrams,
-    Expression<String>? portionLabel,
-    Expression<double>? portionGrams,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -673,8 +603,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
       if (unit != null) 'unit': unit,
       if (creatineDoses != null) 'creatine_doses': creatineDoses,
       if (creatineDoseGrams != null) 'creatine_dose_grams': creatineDoseGrams,
-      if (portionLabel != null) 'portion_label': portionLabel,
-      if (portionGrams != null) 'portion_grams': portionGrams,
     });
   }
 
@@ -694,8 +622,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     Value<String>? unit,
     Value<int>? creatineDoses,
     Value<double?>? creatineDoseGrams,
-    Value<String?>? portionLabel,
-    Value<double?>? portionGrams,
   }) {
     return EntriesCompanion(
       id: id ?? this.id,
@@ -713,8 +639,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
       unit: unit ?? this.unit,
       creatineDoses: creatineDoses ?? this.creatineDoses,
       creatineDoseGrams: creatineDoseGrams ?? this.creatineDoseGrams,
-      portionLabel: portionLabel ?? this.portionLabel,
-      portionGrams: portionGrams ?? this.portionGrams,
     );
   }
 
@@ -768,12 +692,6 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
     if (creatineDoseGrams.present) {
       map['creatine_dose_grams'] = Variable<double>(creatineDoseGrams.value);
     }
-    if (portionLabel.present) {
-      map['portion_label'] = Variable<String>(portionLabel.value);
-    }
-    if (portionGrams.present) {
-      map['portion_grams'] = Variable<double>(portionGrams.value);
-    }
     return map;
   }
 
@@ -794,9 +712,7 @@ class EntriesCompanion extends UpdateCompanion<EntriesData> {
           ..write('fromWatch: $fromWatch, ')
           ..write('unit: $unit, ')
           ..write('creatineDoses: $creatineDoses, ')
-          ..write('creatineDoseGrams: $creatineDoseGrams, ')
-          ..write('portionLabel: $portionLabel, ')
-          ..write('portionGrams: $portionGrams')
+          ..write('creatineDoseGrams: $creatineDoseGrams')
           ..write(')'))
         .toString();
   }
@@ -1761,6 +1677,15 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSettingsData> {
     requiredDuringInsert: false,
     $customConstraints: 'NULL',
   );
+  late final GeneratedColumn<int> christmasTheme = GeneratedColumn<int>(
+    'christmas_theme',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 1 CHECK (christmas_theme IN (0, 1))',
+    defaultValue: const CustomExpression('1'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1776,6 +1701,7 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSettingsData> {
     creatineEnabled,
     creatineDoseGrams,
     hevyImportedAt,
+    christmasTheme,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1840,6 +1766,10 @@ class AppSettings extends Table with TableInfo<AppSettings, AppSettingsData> {
         DriftSqlType.int,
         data['${effectivePrefix}hevy_imported_at'],
       ),
+      christmasTheme: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}christmas_theme'],
+      )!,
     );
   }
 
@@ -1868,6 +1798,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
   final int creatineEnabled;
   final double? creatineDoseGrams;
   final int? hevyImportedAt;
+  final int christmasTheme;
   const AppSettingsData({
     required this.id,
     this.dailyGoalGrams,
@@ -1882,6 +1813,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     required this.creatineEnabled,
     this.creatineDoseGrams,
     this.hevyImportedAt,
+    required this.christmasTheme,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1905,6 +1837,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     if (!nullToAbsent || hevyImportedAt != null) {
       map['hevy_imported_at'] = Variable<int>(hevyImportedAt);
     }
+    map['christmas_theme'] = Variable<int>(christmasTheme);
     return map;
   }
 
@@ -1929,6 +1862,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
       hevyImportedAt: hevyImportedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(hevyImportedAt),
+      christmasTheme: Value(christmasTheme),
     );
   }
 
@@ -1957,6 +1891,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
         json['creatineDoseGrams'],
       ),
       hevyImportedAt: serializer.fromJson<int?>(json['hevyImportedAt']),
+      christmasTheme: serializer.fromJson<int>(json['christmasTheme']),
     );
   }
   @override
@@ -1976,6 +1911,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
       'creatineEnabled': serializer.toJson<int>(creatineEnabled),
       'creatineDoseGrams': serializer.toJson<double?>(creatineDoseGrams),
       'hevyImportedAt': serializer.toJson<int?>(hevyImportedAt),
+      'christmasTheme': serializer.toJson<int>(christmasTheme),
     };
   }
 
@@ -1993,6 +1929,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     int? creatineEnabled,
     Value<double?> creatineDoseGrams = const Value.absent(),
     Value<int?> hevyImportedAt = const Value.absent(),
+    int? christmasTheme,
   }) => AppSettingsData(
     id: id ?? this.id,
     dailyGoalGrams: dailyGoalGrams.present
@@ -2014,6 +1951,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     hevyImportedAt: hevyImportedAt.present
         ? hevyImportedAt.value
         : this.hevyImportedAt,
+    christmasTheme: christmasTheme ?? this.christmasTheme,
   );
   AppSettingsData copyWithCompanion(AppSettingsCompanion data) {
     return AppSettingsData(
@@ -2054,6 +1992,9 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
       hevyImportedAt: data.hevyImportedAt.present
           ? data.hevyImportedAt.value
           : this.hevyImportedAt,
+      christmasTheme: data.christmasTheme.present
+          ? data.christmasTheme.value
+          : this.christmasTheme,
     );
   }
 
@@ -2072,7 +2013,8 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
           ..write('scanNoticeSeen: $scanNoticeSeen, ')
           ..write('creatineEnabled: $creatineEnabled, ')
           ..write('creatineDoseGrams: $creatineDoseGrams, ')
-          ..write('hevyImportedAt: $hevyImportedAt')
+          ..write('hevyImportedAt: $hevyImportedAt, ')
+          ..write('christmasTheme: $christmasTheme')
           ..write(')'))
         .toString();
   }
@@ -2092,6 +2034,7 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
     creatineEnabled,
     creatineDoseGrams,
     hevyImportedAt,
+    christmasTheme,
   );
   @override
   bool operator ==(Object other) =>
@@ -2109,7 +2052,8 @@ class AppSettingsData extends DataClass implements Insertable<AppSettingsData> {
           other.scanNoticeSeen == this.scanNoticeSeen &&
           other.creatineEnabled == this.creatineEnabled &&
           other.creatineDoseGrams == this.creatineDoseGrams &&
-          other.hevyImportedAt == this.hevyImportedAt);
+          other.hevyImportedAt == this.hevyImportedAt &&
+          other.christmasTheme == this.christmasTheme);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
@@ -2126,6 +2070,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
   final Value<int> creatineEnabled;
   final Value<double?> creatineDoseGrams;
   final Value<int?> hevyImportedAt;
+  final Value<int> christmasTheme;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
     this.dailyGoalGrams = const Value.absent(),
@@ -2140,6 +2085,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     this.creatineEnabled = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
     this.hevyImportedAt = const Value.absent(),
+    this.christmasTheme = const Value.absent(),
   });
   AppSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2155,6 +2101,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     this.creatineEnabled = const Value.absent(),
     this.creatineDoseGrams = const Value.absent(),
     this.hevyImportedAt = const Value.absent(),
+    this.christmasTheme = const Value.absent(),
   });
   static Insertable<AppSettingsData> custom({
     Expression<int>? id,
@@ -2170,6 +2117,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     Expression<int>? creatineEnabled,
     Expression<double>? creatineDoseGrams,
     Expression<int>? hevyImportedAt,
+    Expression<int>? christmasTheme,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2187,6 +2135,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
       if (creatineEnabled != null) 'creatine_enabled': creatineEnabled,
       if (creatineDoseGrams != null) 'creatine_dose_grams': creatineDoseGrams,
       if (hevyImportedAt != null) 'hevy_imported_at': hevyImportedAt,
+      if (christmasTheme != null) 'christmas_theme': christmasTheme,
     });
   }
 
@@ -2204,6 +2153,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     Value<int>? creatineEnabled,
     Value<double?>? creatineDoseGrams,
     Value<int?>? hevyImportedAt,
+    Value<int>? christmasTheme,
   }) {
     return AppSettingsCompanion(
       id: id ?? this.id,
@@ -2220,6 +2170,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
       creatineEnabled: creatineEnabled ?? this.creatineEnabled,
       creatineDoseGrams: creatineDoseGrams ?? this.creatineDoseGrams,
       hevyImportedAt: hevyImportedAt ?? this.hevyImportedAt,
+      christmasTheme: christmasTheme ?? this.christmasTheme,
     );
   }
 
@@ -2267,6 +2218,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
     if (hevyImportedAt.present) {
       map['hevy_imported_at'] = Variable<int>(hevyImportedAt.value);
     }
+    if (christmasTheme.present) {
+      map['christmas_theme'] = Variable<int>(christmasTheme.value);
+    }
     return map;
   }
 
@@ -2285,7 +2239,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsData> {
           ..write('scanNoticeSeen: $scanNoticeSeen, ')
           ..write('creatineEnabled: $creatineEnabled, ')
           ..write('creatineDoseGrams: $creatineDoseGrams, ')
-          ..write('hevyImportedAt: $hevyImportedAt')
+          ..write('hevyImportedAt: $hevyImportedAt, ')
+          ..write('christmasTheme: $christmasTheme')
           ..write(')'))
         .toString();
   }

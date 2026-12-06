@@ -990,7 +990,8 @@ class _GramsField extends StatelessWidget {
   Widget build(BuildContext context) {
     final onUnitChanged = this.onUnitChanged;
     final textTheme = Theme.of(context).textTheme;
-    const ink = AppColors.onAccent;
+    final colors = AppColors.of(context);
+    final ink = colors.onAccent;
     return TextField(
       controller: controller,
       onChanged: onChanged,
@@ -1008,14 +1009,14 @@ class _GramsField extends StatelessWidget {
             : _UnitList(unit: unit, onChanged: onUnitChanged),
         errorText: errorText,
         errorMaxLines: 2,
-        fillColor: accent ? AppColors.accent : fillColor,
+        fillColor: accent ? colors.accent : fillColor,
         suffixStyle: accent
             ? textTheme.titleMedium!.copyWith(color: ink)
             : null,
         focusedBorder: accent
             ? OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: ink, width: 1.5),
+                borderSide: BorderSide(color: ink, width: 1.5),
               )
             : null,
       ),
@@ -1109,7 +1110,7 @@ class _OptionSelector<T> extends StatelessWidget {
       final isSelected = value == selected;
       final isDisabled = disabled.contains(value);
       final color = isSelected
-          ? AppColors.onAccent
+          ? colors.onSelection
           : colors.textSecondary.withValues(alpha: isDisabled ? 0.5 : 1);
       return Semantics(
         button: true,
@@ -1587,20 +1588,20 @@ class _CalculationCard extends StatelessWidget {
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
-            decoration: const BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.vertical(
+            decoration: BoxDecoration(
+              color: colors.accent,
+              borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(_radius),
               ),
             ),
             child: Row(
               children: [
-                const _Operator('=', color: AppColors.onAccent),
+                _Operator('=', color: colors.onAccent),
                 Expanded(
                   child: Text(
                     l10n.formProteinTotal,
                     style: textTheme.bodyLarge!.copyWith(
-                      color: AppColors.onAccent,
+                      color: colors.onAccent,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1610,7 +1611,7 @@ class _CalculationCard extends StatelessWidget {
                       ? '–'
                       : l10n.grams(formatProtein(protein, locale)),
                   style: textTheme.displaySmall!.copyWith(
-                    color: AppColors.onAccent,
+                    color: colors.onAccent,
                   ),
                 ),
               ],
