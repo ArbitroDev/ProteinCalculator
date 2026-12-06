@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:protein_calculator/core/database/settings_dao.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/month_recap.dart';
 import 'package:protein_calculator/core/providers.dart';
@@ -32,11 +33,12 @@ class _MonthRecapBannerState extends ConsumerState<MonthRecapBanner> {
   /// later, and a banner swiped away must leave the tree right away.
   int? _hidden;
 
-  void _hide(int monthKey) {
-    setState(() => _hidden = monthKey);
-    unawaited(
-      ref.read(databaseProvider).settingsDao.setMonthRecapDone(monthKey),
-    );
+  /// Puts away the recap of [monthKey] through [settings], read while
+  /// the banner is built: a share may end once it is gone, when the page
+  /// turned for instance.
+  void _hide(SettingsDao settings, int monthKey) {
+    if (mounted) setState(() => _hidden = monthKey);
+    unawaited(settings.setMonthRecapDone(monthKey));
   }
 
   @override
@@ -72,6 +74,7 @@ class _MonthRecapBannerState extends ConsumerState<MonthRecapBanner> {
     final textTheme = theme.textTheme;
     final locale = context.localeName;
     final monthKey = monthKeyOf(month);
+    final settings = ref.read(databaseProvider).settingsDao;
     // Dark over the pages, as the snack bars.
     final background = theme.snackBarTheme.backgroundColor!;
     final ink = theme.snackBarTheme.contentTextStyle!.color!;
@@ -117,7 +120,7 @@ class _MonthRecapBannerState extends ConsumerState<MonthRecapBanner> {
                   stats,
                   dateOfDayKey(todayKey),
                 ),
-                onShared: () => _hide(monthKey),
+                onShared: () => _hide(settings, monthKey),
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: colors.accent,
@@ -128,7 +131,7 @@ class _MonthRecapBannerState extends ConsumerState<MonthRecapBanner> {
               child: Text(l10n.monthRecapShare),
             ),
             IconButton(
-              onPressed: () => _hide(monthKey),
+              onPressed: () => _hide(settings, monthKey),
               tooltip: l10n.monthRecapDismiss,
               icon: Icon(LucideIcons.x, size: 20, color: ink),
             ),
@@ -153,7 +156,7 @@ class _MonthRecapBannerState extends ConsumerState<MonthRecapBanner> {
       ),
       child: Dismissible(
         key: ValueKey(monthKey),
-        onDismissed: (_) => _hide(monthKey),
+        onDismissed: (_) => _hide(settings, monthKey),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: banner,

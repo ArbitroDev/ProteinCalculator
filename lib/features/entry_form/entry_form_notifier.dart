@@ -280,7 +280,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
   String? setPortionCount(int count) {
     final portion = state.value?.portionGrams;
     if (portion == null) return null;
-    final text = gramsText(count.clamp(1, maxPortions) * portion);
+    final text = gramsText(count.clamp(1, maxPortionsOf(portion)) * portion);
     setConsumed(text);
     return text;
   }
@@ -370,7 +370,11 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
             : await db.productsDao.findByName(name);
         return ScanFilled(
           scan,
-          sameName: sameName?.barcode == null ? sameName : null,
+          // A recipe has no barcode: its values come from its ingredients.
+          sameName:
+              sameName?.barcode == null && sameName?.kind != ProductKind.recipe
+              ? sameName
+              : null,
           update: update,
         );
       case ProductNotFound(:final storeCode):

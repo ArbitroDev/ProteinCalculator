@@ -379,6 +379,7 @@
   "recipeNoIngredient": "Add at least one ingredient.",
   "recipeInvalidIngredient": "Fill in the values of this ingredient.",
   "recipeInvalidProtein": "A part must have from 0.1 to 9,999.9 g of protein.",
+  "recipeDeleted": "This recipe was deleted meanwhile.",
   "recipeCookedWeight": "Weight of the cooked dish (optional)",
   "recipeIngredientsWeight": "Sum of the ingredients: {weight}",
   "recipeParts": "Parts",

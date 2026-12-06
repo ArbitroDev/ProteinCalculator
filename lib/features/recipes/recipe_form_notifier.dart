@@ -15,6 +15,7 @@ import 'package:protein_calculator/core/food_facts/product_lookup.dart';
 import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
+import 'package:protein_calculator/features/entry_form/suggestions.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
 
 final recipeFormProvider = AsyncNotifierProvider.autoDispose
@@ -244,8 +245,10 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
     final result = await lookup.lookUp(barcode, language: language);
     if (!ref.mounted) return result;
     switch (result) {
-      case SavedProductFound(:final product):
+      case SavedProductFound(:final product) when isIngredient(product):
         addProduct(product);
+      case SavedProductFound():
+        break;
       case ScannedProductFound(:final scan):
         final protein = scan.proteinPer100;
         final serving = scan.servingQuantity;
@@ -357,22 +360,25 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
     final cooked = parseGrams(current.cookedGrams);
     final db = _db;
     final now = ref.read(clockProvider)();
+    var deleted = false;
     try {
       await db.transaction(() async {
         // The recipe goes first so this entry counts as its first use.
         if (save) {
-          await db.recipesDao.saveRecipe(
-            id: id,
-            name: name,
-            parts: totals.parts,
-            cookedGrams: cooked != null && cooked > 0 ? cooked : null,
-            amount: amount,
-            ingredients: [
-              for (final ingredient in current.ingredients)
-                _companion(ingredient),
-            ],
-            now: now,
-          );
+          deleted =
+              null ==
+              await db.recipesDao.saveRecipe(
+                id: id,
+                name: name,
+                parts: totals.parts,
+                cookedGrams: cooked != null && cooked > 0 ? cooked : null,
+                amount: amount,
+                ingredients: [
+                  for (final ingredient in current.ingredients)
+                    _companion(ingredient),
+                ],
+                now: now,
+              );
         }
         if (eaten != null) {
           await db.entriesDao.insertEntry(
@@ -393,6 +399,12 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
         state = AsyncData(
           current.copyWith(errors: {RecipeFormError.nameTaken}),
         );
+      }
+      return false;
+    }
+    if (deleted) {
+      if (ref.mounted) {
+        state = AsyncData(current.copyWith(errors: {RecipeFormError.deleted}));
       }
       return false;
     }

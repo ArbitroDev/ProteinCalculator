@@ -170,4 +170,24 @@ void main() {
       isEmpty,
     );
   });
+
+  test('the ingredients of a recipe leave out creatine alone', () async {
+    await db.productsDao.insertProduct(
+      name: 'Créatine',
+      amount: const DirectAmount(0),
+      createdAt: DateTime(2026, 10, 1),
+      creatineDoses: 1,
+    );
+    final all = await products(['Crème']);
+
+    final suggestions = matchSuggestions(
+      query: 'cr',
+      products: all,
+      foods: const [],
+      languageCode: 'fr',
+      includeRecipes: false,
+    );
+
+    expect(names(suggestions, 'fr'), ['product Crème']);
+  });
 }

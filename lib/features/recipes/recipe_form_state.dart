@@ -52,6 +52,9 @@ enum RecipeFormError {
   /// A part, or the parts added to the day, has less than 0.1 g of protein,
   /// or more than the forms take.
   invalidProtein,
+
+  /// The recipe edited was deleted meanwhile: nothing to save it in.
+  deleted,
 }
 
 /// An ingredient being edited: its values, typed like those of an entry in

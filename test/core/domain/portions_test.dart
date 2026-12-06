@@ -22,4 +22,11 @@ void main() {
     expect(stepPortions(0.4, up: false), 1);
     expect(stepPortions(maxPortions.toDouble(), up: true), maxPortions);
   });
+
+  test('the portions stay under the largest quantity of the forms', () {
+    expect(maxPortionsOf(50), maxPortions);
+    expect(maxPortionsOf(500), 19);
+    expect(maxPortionsOf(600), 16);
+    expect(maxPortionsOf(9999), 1);
+  });
 }

@@ -2080,6 +2080,10 @@
   "@recipeInvalidProtein": {
     "description": "Error when a part of a recipe, or the parts added to the day, has too little or too much protein."
   },
+  "recipeDeleted": "Cette préparation a été supprimée entre-temps.",
+  "@recipeDeleted": {
+    "description": "Error when saving a recipe that was deleted while it was edited."
+  },
   "recipeCookedWeight": "Poids du plat cuit (facultatif)",
   "@recipeCookedWeight": {
     "description": "Label of the weight of the dish once cooked."

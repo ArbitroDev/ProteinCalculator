@@ -3,6 +3,7 @@ import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/database/tables.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
@@ -152,8 +153,12 @@ class ProductsDao extends DatabaseAccessor<AppDatabase>
     double proteinPer100, {
     required QuantityUnit unit,
   }) => transaction(() async {
-    final amount = (await getProduct(id))?.amount;
-    if (amount is! PerQuantityAmount) return;
+    final product = await getProduct(id);
+    final amount = product?.amount;
+    // A recipe keeps the protein of its ingredients.
+    if (amount is! PerQuantityAmount || product!.kind == ProductKind.recipe) {
+      return;
+    }
     final columns = amountColumns(
       PerQuantityAmount(
         consumedGrams: amount.consumedGrams,

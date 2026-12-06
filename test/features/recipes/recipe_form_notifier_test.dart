@@ -273,6 +273,24 @@ void main() {
     expect(stateOf(args).errors, isEmpty);
   });
 
+  test('tells a recipe deleted meanwhile, saving nothing', () async {
+    final form = await open(args);
+    form
+      ..setName('Omelette')
+      ..addFood(egg, 'fr');
+    expect(await form.submit(), isTrue);
+    final id = (await db.select(db.products).get()).single.id;
+
+    final edit = EditRecipeArgs(id);
+    final editing = await open(edit);
+    await db.productsDao.deleteProduct(id);
+
+    expect(await editing.submit(), isFalse);
+    expect(stateOf(edit).errors, {RecipeFormError.deleted});
+    expect(await db.select(db.products).get(), isEmpty);
+    expect(await db.select(db.recipeIngredients).get(), isEmpty);
+  });
+
   test('reopens a recipe, and copies it under a taken name', () async {
     final form = await open(args);
     form

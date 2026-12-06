@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/grams.dart';
+import 'package:protein_calculator/core/domain/portions.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
@@ -30,10 +31,10 @@ import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
 import 'package:protein_calculator/features/scan/scan_button.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
-/// Creates or edits a recipe: its ingredients, each unfolded to set its
 /// How long the page scrolls to an ingredient, or back to the search.
 const _revealDuration = Duration(milliseconds: 250);
 
+/// Creates or edits a recipe: its ingredients, each unfolded to set its
 /// quantity, its weight once cooked, and the parts it is cut in.
 class RecipePage extends ConsumerWidget {
   const RecipePage({super.key, required this.args});
@@ -217,6 +218,9 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
       }
       if (form.errors.contains(RecipeFormError.nameTaken)) {
         return l10n.errorNameTaken;
+      }
+      if (form.errors.contains(RecipeFormError.deleted)) {
+        return l10n.recipeDeleted;
       }
       return null;
     }
@@ -670,7 +674,9 @@ class _IngredientEditorState extends State<_IngredientEditor> {
         onPortions: (count) {
           final portion = form.portionGrams;
           if (portion == null) return;
-          final text = gramsText(count * portion);
+          final text = gramsText(
+            count.clamp(1, maxPortionsOf(portion)) * portion,
+          );
           _consumed.text = text;
           widget.onChange((f) => f.copyWith(consumed: text));
         },

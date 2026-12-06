@@ -274,6 +274,7 @@ class CalculationCard extends StatelessWidget {
                         PortionCounter(
                           count: form.portionCount,
                           locale: locale,
+                          max: maxPortionsOf(portionGrams),
                           onChanged: onPortions,
                         ),
                         const SizedBox(width: 8),
@@ -536,10 +537,14 @@ class PortionCounter extends StatelessWidget {
     required this.onChanged,
     this.lessTooltip,
     this.moreTooltip,
+    this.max = maxPortions,
   });
 
   /// Null while the quantity is not valid.
   final double? count;
+
+  /// Most portions the + button reaches.
+  final int max;
   final String locale;
   final ValueChanged<int> onChanged;
 
@@ -581,9 +586,11 @@ class PortionCounter extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: count == null || count < maxPortions - 1e-9
+            onPressed: count == null || count < max - 1e-9
                 ? () => onChanged(
-                    count == null ? 1 : stepPortions(count, up: true),
+                    count == null
+                        ? 1
+                        : stepPortions(count, up: true).clamp(1, max),
                   )
                 : null,
             tooltip: moreTooltip ?? l10n.morePortion,
