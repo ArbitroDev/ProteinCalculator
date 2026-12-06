@@ -1,11 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
+import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
+import 'package:protein_calculator/core/food_facts/product_lookup.dart';
 import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_notifier.dart';
@@ -27,12 +33,22 @@ void main() {
     portionGrams: 50,
   );
 
+  /// What Open Food Facts answers about any barcode.
+  late http.Response Function() foodFacts;
+
   setUp(() {
     db = openTestDatabase();
+    foodFacts = () => http.Response('', 404);
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(() => DateTime(2026, 10, 1, 9)),
+        openFoodFactsProvider.overrideWithValue(
+          OpenFoodFacts(
+            MockClient((_) async => foodFacts()),
+            appVersion: Future.value('1.3.0'),
+          ),
+        ),
       ],
     );
     addTearDown(() async {
@@ -275,5 +291,72 @@ void main() {
     final copy = NewRecipeArgs(copyOf: id);
     await open(copy);
     expect(stateOf(copy).errors, {RecipeFormError.nameTaken});
+  });
+
+  group('scanned barcode', () {
+    const nutella = '3017620422003';
+
+    test('a product of Open Food Facts waits for its quantity', () async {
+      foodFacts = () => http.Response(
+        jsonEncode({
+          'product': {
+            'product_name': 'Hazelnut spread',
+            'brands': 'Nutella',
+            'nutriments': {'proteins_100g': 6.3},
+          },
+          'result': {'id': 'product_found'},
+        }),
+        200,
+      );
+      final form = await open(args);
+
+      expect(
+        await form.scanned(nutella, language: 'fr'),
+        isA<ScannedProductFound>(),
+      );
+
+      final ingredient = stateOf(args).ingredients.single;
+      expect(ingredient.source, IngredientSource.free);
+      expect(ingredient.form.name, contains('Hazelnut spread'));
+      expect(ingredient.form.proteinPerReference, '6.3');
+      expect(ingredient.values, isNull);
+      expect(stateOf(args).expanded, 0);
+
+      form.updateIngredient(0, (f) => f.copyWith(consumed: '200'));
+      expect(stateOf(args).ingredients.single.values!.protein, 12.6);
+    });
+
+    test('a saved product is added as picked among the suggestions', () async {
+      await db.productsDao.insertProduct(
+        name: 'Nutella',
+        amount: const PerQuantityAmount(
+          consumedGrams: 15,
+          proteinPerReference: 6.3,
+          referenceGrams: 100,
+        ),
+        createdAt: DateTime(2026, 9, 1),
+        barcode: nutella,
+      );
+      final form = await open(args);
+
+      expect(
+        await form.scanned(nutella, language: 'fr'),
+        isA<SavedProductFound>(),
+      );
+
+      final ingredient = stateOf(args).ingredients.single;
+      expect(ingredient.source, IngredientSource.product);
+      expect(ingredient.form.consumed, '15');
+    });
+
+    test('a barcode nobody knows adds nothing', () async {
+      final form = await open(args);
+
+      expect(
+        await form.scanned(nutella, language: 'fr'),
+        isA<ProductNotFound>(),
+      );
+      expect(stateOf(args).ingredients, isEmpty);
+    });
   });
 }

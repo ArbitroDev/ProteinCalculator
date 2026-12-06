@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,9 +9,12 @@ import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
+import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
+import 'package:protein_calculator/core/food_facts/product_lookup.dart';
 import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
+import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
@@ -21,6 +25,7 @@ import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
 import 'package:protein_calculator/features/entry_form/suggestions.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_notifier.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
+import 'package:protein_calculator/features/scan/scan_button.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 /// Creates or edits a recipe: its ingredients, each unfolded to set its
@@ -72,6 +77,9 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
   final _search = TextEditingController();
   bool _saving = false;
 
+  /// Whether the product of a barcode scanned is being looked up.
+  bool _lookingUp = false;
+
   RecipeFormNotifier get _notifier =>
       ref.read(recipeFormProvider(widget.args).notifier);
 
@@ -88,6 +96,43 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
     _search.clear();
     setState(() {});
     FocusScope.of(context).unfocus();
+  }
+
+  /// Scans a barcode and adds its product as an ingredient, then tells
+  /// what Open Food Facts could not.
+  Future<void> _scan() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    FocusScope.of(context).unfocus();
+    if (!await readScanNotice(context, ref) || !mounted) return;
+    final barcode = await context.push<String>(AppRoutes.scan);
+    if (barcode == null || !mounted) return;
+
+    setState(() => _lookingUp = true);
+    final result = await runUserAction(
+      messenger,
+      l10n,
+      () => _notifier.scanned(barcode, language: language),
+    );
+    if (!mounted) return;
+    setState(() => _lookingUp = false);
+    final message = switch (result) {
+      null || SavedProductFound() => null,
+      ScannedProductFound(:final scan) =>
+        scan.proteinPer100 == null ? l10n.scanNoProtein : null,
+      ProductNotFound(:final storeCode) =>
+        storeCode ? l10n.scanStoreCode : l10n.scanNotFound,
+      ProductLookupFailed(:final problem) => switch (problem) {
+        FoodFactsProblem.offline => l10n.scanOffline,
+        FoodFactsProblem.busy => l10n.scanBusy,
+        FoodFactsProblem.timeout ||
+        FoodFactsProblem.failed => l10n.scanUnavailable,
+      },
+    };
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<void> _submit() async {
@@ -186,31 +231,45 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                     onCount: (count) => _notifier.setCount(index, count),
                     onRemove: () => _notifier.removeIngredient(index),
                   ),
-                TextField(
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  textCapitalization: TextCapitalization.sentences,
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(maxNameLength),
-                  ],
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (value) {
-                    if (value.trim().isNotEmpty) {
-                      _picked(() => _notifier.addFree(value));
-                    }
-                  },
-                  decoration: InputDecoration(
-                    hintText: l10n.recipeAddIngredient,
-                    prefixIcon: Icon(
-                      LucideIcons.search,
-                      size: 20,
-                      color: colors.textSecondary,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        textCapitalization: TextCapitalization.sentences,
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(maxNameLength),
+                        ],
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (value) {
+                          if (value.trim().isNotEmpty) {
+                            _picked(() => _notifier.addFree(value));
+                          }
+                        },
+                        decoration: InputDecoration(
+                          hintText: l10n.recipeAddIngredient,
+                          prefixIcon: Icon(
+                            LucideIcons.search,
+                            size: 20,
+                            color: colors.textSecondary,
+                          ),
+                          errorText:
+                              form.errors.contains(RecipeFormError.noIngredient)
+                              ? l10n.recipeNoIngredient
+                              : null,
+                        ),
+                      ),
                     ),
-                    errorText:
-                        form.errors.contains(RecipeFormError.noIngredient)
-                        ? l10n.recipeNoIngredient
-                        : null,
-                  ),
+                    if (!kIsWeb) ...[
+                      const SizedBox(width: 8),
+                      ScanButton(
+                        onPressed: _lookingUp ? null : _scan,
+                        busy: _lookingUp,
+                      ),
+                    ],
+                  ],
                 ),
                 if (query.trim().isNotEmpty)
                   _IngredientSuggestions(

@@ -11,6 +11,7 @@ import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
+import 'package:protein_calculator/core/food_facts/product_lookup.dart';
 import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
@@ -229,6 +230,45 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
       form: EntryFormState(name: name.trim(), mode: EntryMode.perQuantity),
     ),
   );
+
+  /// Looks up [barcode], scanned, and adds its product: one portion of a
+  /// saved product, as picked among the suggestions; or else a food of the
+  /// recipe only, filled in from Open Food Facts, whose quantity is left to
+  /// the user, named in [language]. Returns what was found, which tells
+  /// what is missing.
+  Future<ProductLookup> scanned(
+    String barcode, {
+    required String language,
+  }) async {
+    final lookup = ref.read(productLookupProvider);
+    final result = await lookup.lookUp(barcode, language: language);
+    if (!ref.mounted) return result;
+    switch (result) {
+      case SavedProductFound(:final product):
+        addProduct(product);
+      case ScannedProductFound(:final scan):
+        final protein = scan.proteinPer100;
+        final serving = scan.servingQuantity;
+        _add(
+          IngredientDraft(
+            id: _nextId++,
+            source: IngredientSource.free,
+            form: EntryFormState(
+              name: scannedProductName(scan.name, scan.brands) ?? '',
+              mode: EntryMode.perQuantity,
+              // An ingredient may have no protein, as sugar.
+              proteinPerReference: protein == null ? '' : proteinText(protein),
+              reference: gramsText(defaultReferenceGrams),
+              consumed: serving == null ? '' : gramsText(serving),
+              unit: scan.unit,
+            ),
+          ),
+        );
+      case ProductNotFound() || ProductLookupFailed():
+        break;
+    }
+    return result;
+  }
 
   void updateIngredient(
     int index,

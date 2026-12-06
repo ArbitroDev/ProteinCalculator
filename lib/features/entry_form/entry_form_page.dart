@@ -34,6 +34,7 @@ import 'package:protein_calculator/features/entry_form/calculation_card.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_notifier.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
 import 'package:protein_calculator/features/entry_form/suggestions.dart';
+import 'package:protein_calculator/features/scan/scan_button.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 /// Form adding or editing an entry, or creating or editing a product.
@@ -64,7 +65,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
     final router = GoRouter.of(context);
     final products = ref.read(databaseProvider).productsDao;
     final language = Localizations.localeOf(context).languageCode;
-    if (!await _readScanNotice() || !mounted) return;
+    if (!await readScanNotice(context, ref) || !mounted) return;
     final barcode = await context.push<String>(AppRoutes.scan);
     if (barcode == null || !mounted) return;
 
@@ -155,35 +156,6 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
           FoodFactsProblem.failed => l10n.scanUnavailable,
         });
     }
-  }
-
-  /// Before the first scan, tells what is sent to Open Food Facts. Returns
-  /// whether the user goes on, which is not asked again.
-  Future<bool> _readScanNotice() async {
-    final settings = ref.read(databaseProvider).settingsDao;
-    if (await settings.getScanNoticeSeen()) return true;
-    if (!mounted) return false;
-    final l10n = AppLocalizations.of(context);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.scanBarcode),
-        content: Text(l10n.scanNotice),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.scanNoticeAccept),
-          ),
-        ],
-      ),
-    );
-    if (accepted != true) return false;
-    await settings.setScanNoticeSeen();
-    return true;
   }
 
   /// Gives [barcode] to [product], the user's product of the same name, in
@@ -517,7 +489,7 @@ class _FormViewState extends ConsumerState<_FormView> {
                       ),
                       if (_canScan) ...[
                         const SizedBox(width: 10),
-                        _ScanButton(
+                        ScanButton(
                           onPressed: widget.lookingUp ? null : _scan,
                           busy: widget.lookingUp,
                         ),
@@ -708,44 +680,6 @@ class _FormViewState extends ConsumerState<_FormView> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Opens the camera to scan the barcode of a product. Its green tells the
-/// values it fills in.
-class _ScanButton extends StatelessWidget {
-  const _ScanButton({required this.onPressed, required this.busy});
-
-  /// Null while [busy].
-  final VoidCallback? onPressed;
-
-  /// Whether the product of the barcode scanned is being looked up.
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: AppLocalizations.of(context).scanBarcode,
-      style: IconButton.styleFrom(
-        backgroundColor: colors.scanSurface,
-        foregroundColor: colors.scan,
-        disabledBackgroundColor: colors.scanSurface,
-        // As tall as the name field beside it.
-        fixedSize: const Size.square(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      icon: busy
-          ? SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: colors.scan,
-              ),
-            )
-          : const Icon(LucideIcons.scanBarcode),
     );
   }
 }
