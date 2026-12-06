@@ -58,6 +58,18 @@ class Entries extends Table {
   /// product, and its grams (or milliliters, see [unit]), null without one.
   TextColumn get portionLabel => text().nullable()();
   RealColumn get portionGrams => real().nullable()();
+
+  /// Copy of the recipe the entry was made from, so it can be edited as a
+  /// recipe without changing the recipe saved: its parts and weight once
+  /// cooked, as on the recipe, with its ingredients in [EntryIngredients].
+  /// The entry is made from a recipe if and only if [recipeParts] is set.
+  IntColumn get recipeParts => integer().nullable()();
+  RealColumn get recipeCookedGrams => real().nullable()();
+
+  /// Parts of the recipe eaten, or null when a weight of it was eaten: then
+  /// [consumedGrams], of an amount per quantity. Kept apart, as the amount
+  /// of a recipe whose protein is typed directly does not tell them.
+  IntColumn get recipeEatenParts => integer().nullable()();
 }
 
 /// Products saved by the user to fill in entries quickly.
@@ -122,13 +134,42 @@ class Products extends Table {
   RealColumn get recipeCookedGrams => real().nullable()();
 }
 
-/// Ingredients of the recipes, see [Products.kind]. Their values are copies,
-/// like those of the entries: a later change of a product never changes a
-/// recipe. Deleted with their recipe, see `ProductsDao.deleteProduct`.
-class RecipeIngredients extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get recipeId => integer().references(Products, #id)();
+/// Values of an ingredient, of a recipe or of an entry made from one.
+abstract class IngredientRow extends DataClass {
+  const IngredientRow();
 
+  /// Order of the ingredient in its recipe, from 0.
+  int get position;
+  IngredientSource get source;
+  String get name;
+  EntryMode get mode;
+  double? get proteinGrams;
+  double get count;
+  double? get consumedGrams;
+  double? get proteinPerReference;
+  double? get referenceGrams;
+  QuantityUnit get unit;
+  String? get portionLabel;
+  double? get portionGrams;
+  bool get fromCiqual;
+
+  /// Its quantities, to compute the recipe.
+  IngredientValues get values => switch (mode) {
+    EntryMode.direct => IngredientValues.direct(
+      proteinGrams: proteinGrams!,
+      count: count,
+    ),
+    EntryMode.perQuantity => IngredientValues.perQuantity(
+      consumedGrams: consumedGrams!,
+      proteinPerReference: proteinPerReference!,
+      referenceGrams: referenceGrams!,
+      unit: unit,
+    ),
+  };
+}
+
+/// Columns of an ingredient, see [IngredientRow].
+mixin IngredientColumns on Table {
   /// Order of the ingredient in its recipe, from 0.
   IntColumn get position => integer()();
   TextColumn get source => textEnum<IngredientSource>()();
@@ -150,6 +191,25 @@ class RecipeIngredients extends Table {
 
   /// Whether the protein content is the Ciqual value of a common food.
   BoolColumn get fromCiqual => boolean().withDefault(const Constant(false))();
+}
+
+/// Ingredients of the recipes, see [Products.kind]. Their values are copies,
+/// like those of the entries: a later change of a product never changes a
+/// recipe. Deleted with their recipe, see `ProductsDao.deleteProduct`.
+@DataClassName('RecipeIngredient', extending: IngredientRow)
+class RecipeIngredients extends Table with IngredientColumns {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recipeId => integer().references(Products, #id)();
+}
+
+/// Ingredients of the entries made from a recipe, see [Entries.recipeParts]:
+/// a copy of those of the recipe, edited with the entry only. Deleted with
+/// their entry, see `EntriesDao.deleteEntry`.
+@DataClassName('EntryIngredient', extending: IngredientRow)
+@TableIndex(name: 'entry_ingredients_entry_id', columns: {#entryId})
+class EntryIngredients extends Table with IngredientColumns {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get entryId => integer().references(Entries, #id)();
 }
 
 /// What Open Food Facts said of the products scanned, by barcode, and when.

@@ -42,6 +42,21 @@ final class EditRecipeArgs extends RecipeFormArgs {
   int get hashCode => Object.hash(EditRecipeArgs, recipeId);
 }
 
+/// The entry [entryId], made from a recipe, edited as a recipe: saving it
+/// changes the entry only, and saves a new recipe if the user chooses to.
+final class EditRecipeEntryArgs extends RecipeFormArgs {
+  const EditRecipeEntryArgs(this.entryId);
+
+  final int entryId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EditRecipeEntryArgs && other.entryId == entryId;
+
+  @override
+  int get hashCode => Object.hash(EditRecipeEntryArgs, entryId);
+}
+
 /// Errors of the recipe screen.
 enum RecipeFormError {
   nameRequired,
@@ -53,8 +68,16 @@ enum RecipeFormError {
   /// or more than the forms take.
   invalidProtein,
 
-  /// The recipe edited was deleted meanwhile: nothing to save it in.
+  /// The recipe or the entry edited was deleted meanwhile: nothing to save
+  /// it in.
   deleted,
+
+  /// The weight eaten is not one the forms take, or gives less than 0.1 g
+  /// of protein.
+  invalidEatenGrams,
+
+  /// The time of the entry is not past yet.
+  futureTime,
 }
 
 /// An ingredient being edited: its values, typed like those of an entry in
@@ -132,6 +155,9 @@ class RecipeFormState {
     this.eatenParts = 1,
     this.keep = false,
     this.nameTaken = false,
+    this.eatenByWeight = false,
+    this.eatenGrams = '',
+    this.time,
   });
 
   final String name;
@@ -163,6 +189,31 @@ class RecipeFormState {
   /// product: it cannot then be saved, a recipe needing a name of its own.
   final bool nameTaken;
 
+  /// Whether the user tells the weight eaten, [eatenGrams], rather than the
+  /// [eatenParts]. Only for a recipe with a weight, see [eatenWeighed].
+  final bool eatenByWeight;
+
+  /// Weight eaten, as typed.
+  final String eatenGrams;
+
+  /// Time of the entry edited; null for a recipe added now.
+  final DateTime? time;
+
+  /// Whether the parts of the recipe of [totals] can be weighed: its
+  /// protein is not typed directly.
+  static bool weighable(RecipeTotals totals) =>
+      recipeAmount(totals) is PerQuantityAmount;
+
+  /// Whether what was eaten is the weight typed: counted in parts when the
+  /// recipe of [totals] cannot be weighed.
+  bool eatenWeighed(RecipeTotals totals) => eatenByWeight && weighable(totals);
+
+  /// Amount eaten of the recipe of [totals], for a recipe added to the day
+  /// or an entry; null for a weight that cannot be taken.
+  ProteinAmount? eatenAmount(RecipeTotals totals) => eatenWeighed(totals)
+      ? recipeEntryAmountByWeight(totals, parseGrams(eatenGrams) ?? 0)
+      : recipeEntryAmount(totals, eatenParts);
+
   /// Totals of the valid ingredients, or null without any.
   RecipeTotals? get totals {
     final values = ingredients.map((i) => i.values).nonNulls.toList();
@@ -191,6 +242,9 @@ class RecipeFormState {
     int? eatenParts,
     bool? keep,
     bool? nameTaken,
+    bool? eatenByWeight,
+    String? eatenGrams,
+    DateTime? time,
   }) => RecipeFormState(
     name: name ?? this.name,
     parts: parts ?? this.parts,
@@ -202,5 +256,8 @@ class RecipeFormState {
     eatenParts: eatenParts ?? this.eatenParts,
     keep: keep ?? this.keep,
     nameTaken: nameTaken ?? this.nameTaken,
+    eatenByWeight: eatenByWeight ?? this.eatenByWeight,
+    eatenGrams: eatenGrams ?? this.eatenGrams,
+    time: time ?? this.time,
   );
 }

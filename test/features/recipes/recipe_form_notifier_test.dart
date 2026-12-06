@@ -377,4 +377,203 @@ void main() {
       expect(stateOf(args).ingredients, isEmpty);
     });
   });
+
+  group('an entry made from a recipe', () {
+    const forDay = NewRecipeArgs(forDay: true);
+
+    /// Adds 2 parts of 90 g of scrambled eggs, made of 200 g of eggs cut
+    /// in 2 parts, and returns the entry.
+    Future<Entry> addScrambled() async {
+      final form = await open(forDay);
+      form
+        ..addFood(egg, 'fr')
+        ..updateIngredient(0, (f) => f.copyWith(consumed: '200'))
+        ..setParts(2)
+        ..setCookedGrams('180')
+        ..setEatenParts(2);
+      expect(await form.submit(), isTrue);
+      return (await db.select(db.entries).get()).single;
+    }
+
+    test('keeps a copy of the recipe added to the day', () async {
+      final entry = await addScrambled();
+      expect(entry.recipeParts, 2);
+      expect(entry.recipeCookedGrams, 180);
+      expect(entry.recipeEatenParts, 2);
+      final ingredients = await db.entriesDao.getEntryIngredients(entry.id);
+      expect(ingredients.single.name, 'Œuf');
+      expect(ingredients.single.consumedGrams, 200);
+    });
+
+    test('opens with its recipe and what was eaten of it', () async {
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      await open(args);
+
+      final form = stateOf(args);
+      expect(form.parts, 2);
+      expect(form.cookedGrams, '180');
+      expect(form.ingredients.single.form.name, 'Œuf');
+      expect(form.ingredients.single.form.consumed, '200');
+      expect(form.eatenParts, 2);
+      expect(form.eatenByWeight, isFalse);
+      expect(form.time, DateTime(2026, 10, 1, 9));
+      expect(form.keep, isFalse);
+    });
+
+    test('saves the entry only', () async {
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      final form = await open(args);
+      form
+        ..setName('Omelette')
+        ..setEatenParts(1)
+        ..setTime(DateTime(2026, 10, 1, 8, 30));
+
+      expect(await form.submit(), isTrue);
+
+      expect(await db.select(db.products).get(), isEmpty);
+      final saved = (await db.entriesDao.getEntry(entry.id))!;
+      expect(saved.name, 'Omelette');
+      expect(saved.createdAt, DateTime(2026, 10, 1, 8, 30));
+      expect(saved.recipeEatenParts, 1);
+      expect(
+        saved.amount,
+        const PerQuantityAmount(
+          consumedGrams: 90,
+          proteinPerReference: 12.7,
+          referenceGrams: 90,
+        ),
+      );
+    });
+
+    test('takes a weight eaten, and opens again with it', () async {
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      final form = await open(args);
+      form.setEatenByWeight(true);
+      // Starts as the weight of the parts eaten.
+      expect(stateOf(args).eatenGrams, '180');
+      form.setEatenGrams('135');
+
+      expect(await form.submit(), isTrue);
+
+      final saved = (await db.entriesDao.getEntry(entry.id))!;
+      expect(saved.recipeEatenParts, isNull);
+      expect(
+        saved.amount,
+        const PerQuantityAmount(
+          consumedGrams: 135,
+          proteinPerReference: 12.7,
+          referenceGrams: 90,
+        ),
+      );
+      container.invalidate(recipeFormProvider(args));
+      await open(args);
+      expect(stateOf(args).eatenByWeight, isTrue);
+      expect(stateOf(args).eatenGrams, '135');
+    });
+
+    test('refuses a weight the forms do not take', () async {
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      final form = await open(args);
+      form
+        ..setEatenByWeight(true)
+        ..setEatenGrams('0');
+
+      expect(await form.submit(), isFalse);
+      expect(stateOf(args).errors, contains(RecipeFormError.invalidEatenGrams));
+    });
+
+    test('refuses a time yet to come', () async {
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      final form = await open(args);
+      form.setTime(DateTime(2026, 10, 1, 10));
+      expect(stateOf(args).errors, contains(RecipeFormError.futureTime));
+
+      expect(await form.submit(), isFalse);
+      expect(
+        (await db.entriesDao.getEntry(entry.id))!.createdAt,
+        DateTime(2026, 10, 1, 9),
+      );
+    });
+
+    test('saves a new recipe when asked, under a name of its own', () async {
+      await db.productsDao.insertProduct(
+        name: 'Omelette',
+        amount: const DirectAmount(20),
+        createdAt: DateTime(2026, 9, 1),
+      );
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      final form = await open(args);
+      form
+        ..setKeep(true)
+        ..setName('omelette');
+      expect(stateOf(args).nameTaken, isTrue);
+      expect(stateOf(args).keep, isFalse);
+
+      form
+        ..setName('Brouillade')
+        ..setKeep(true);
+      expect(await form.submit(), isTrue);
+
+      final recipe = (await db.productsDao.findByName('Brouillade'))!;
+      expect(recipe.kind, ProductKind.recipe);
+      expect(await db.recipesDao.getIngredients(recipe.id), hasLength(1));
+      expect((await db.entriesDao.getEntry(entry.id))!.name, 'Brouillade');
+    });
+
+    test('saves nothing once the entry is deleted', () async {
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      final form = await open(args);
+      form
+        ..setName('Brouillade')
+        ..setKeep(true);
+      await db.entriesDao.deleteEntry(entry.id);
+
+      expect(await form.submit(), isFalse);
+
+      expect(stateOf(args).errors, contains(RecipeFormError.deleted));
+      expect(await db.select(db.products).get(), isEmpty);
+      expect(await db.select(db.entries).get(), isEmpty);
+      expect(await db.select(db.entryIngredients).get(), isEmpty);
+    });
+
+    test('a weight refused is taken again once the recipe changes', () async {
+      final entry = await addScrambled();
+      final args = EditRecipeEntryArgs(entry.id);
+      final form = await open(args);
+      form
+        ..setEatenByWeight(true)
+        ..setEatenGrams('0');
+      expect(await form.submit(), isFalse);
+
+      form.setParts(1);
+      expect(
+        stateOf(args).errors,
+        isNot(contains(RecipeFormError.invalidEatenGrams)),
+      );
+    });
+
+    test('an entry not made from a recipe does not open as one', () async {
+      final id = await db.entriesDao.insertEntry(
+        name: 'Skyr',
+        amount: const DirectAmount(15),
+        createdAt: DateTime(2026, 10, 1, 8),
+      );
+      final args = EditRecipeEntryArgs(id);
+      final form = await open(args);
+      expect(stateOf(args).errors, contains(RecipeFormError.deleted));
+
+      form
+        ..addFood(egg, 'fr')
+        ..updateIngredient(0, (f) => f.copyWith(consumed: '200'));
+      expect(await form.submit(), isFalse);
+      expect((await db.entriesDao.getEntry(id))!.recipeParts, isNull);
+    });
+  });
 }

@@ -40,7 +40,7 @@ class _DayDetailPageState extends ConsumerState<DayDetailPage>
     return deleteWithUndo(
       id: entry.id,
       delete: () => dao.deleteEntry(entry.id),
-      restore: dao.restoreEntry,
+      restore: (deleted) => dao.restoreEntry(deleted.$1, deleted.$2),
       label: AppLocalizations.of(context).entryDeleted,
     );
   }
@@ -436,7 +436,7 @@ class _DismissibleEntry extends StatelessWidget {
       child: Material(
         color: color,
         child: InkWell(
-          onTap: () => context.push(AppRoutes.editEntry(entry.id)),
+          onTap: () => context.push(AppRoutes.openEntry(entry)),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(

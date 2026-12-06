@@ -136,4 +136,50 @@ void main() {
     expect(computeRecipe(const [chicken], parts: 0).parts, 1);
     expect(computeRecipe(const [chicken], parts: 50).parts, 20);
   });
+
+  group('a weight eaten of a recipe', () {
+    const chicken = IngredientValues.perQuantity(
+      consumedGrams: 1000,
+      proteinPerReference: 10,
+      referenceGrams: 100,
+    );
+    final totals = computeRecipe(const [chicken], parts: 4);
+
+    test('takes the protein of a part for that weight', () {
+      expect(
+        recipeEntryAmountByWeight(totals, 450),
+        const PerQuantityAmount(
+          consumedGrams: 450,
+          proteinPerReference: 25,
+          referenceGrams: 250,
+        ),
+      );
+    });
+
+    test('is refused when not a weight the forms take', () {
+      expect(recipeEntryAmountByWeight(totals, 0), isNull);
+      expect(recipeEntryAmountByWeight(totals, 10000), isNull);
+      expect(recipeEntryAmountByWeight(totals, 12.5), isNull);
+    });
+
+    test('is refused for a recipe whose protein is typed directly', () {
+      const bar = IngredientValues.direct(proteinGrams: 20);
+      expect(
+        recipeEntryAmountByWeight(computeRecipe(const [bar], parts: 1), 100),
+        isNull,
+      );
+    });
+
+    test('needs 0.1 g of protein', () {
+      const water = IngredientValues.perQuantity(
+        consumedGrams: 1000,
+        proteinPerReference: 0.5,
+        referenceGrams: 100,
+      );
+      expect(
+        recipeEntryAmountByWeight(computeRecipe(const [water], parts: 1), 1),
+        isNull,
+      );
+    });
+  });
 }

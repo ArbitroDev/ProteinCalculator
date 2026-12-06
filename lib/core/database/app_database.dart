@@ -34,6 +34,7 @@ part 'app_database.g.dart';
     ScannedProducts,
     HevySessions,
     RecipeIngredients,
+    EntryIngredients,
   ],
   daos: [
     EntriesDao,
@@ -69,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -177,6 +178,13 @@ class AppDatabase extends _$AppDatabase {
           schema.appSettings,
           schema.appSettings.monthRecapDone,
         );
+      },
+      from18To19: (m, schema) async {
+        await m.addColumn(schema.entries, schema.entries.recipeParts);
+        await m.addColumn(schema.entries, schema.entries.recipeCookedGrams);
+        await m.addColumn(schema.entries, schema.entries.recipeEatenParts);
+        await m.createTable(schema.entryIngredients);
+        await m.create(schema.entryIngredientsEntryId);
       },
     ),
     beforeOpen: (details) async {

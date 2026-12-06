@@ -339,11 +339,11 @@ void main() {
     test('delete returns the entry and restore puts it back', () async {
       final id = await addEntry(15, DateTime(2026, 9, 30, 8), name: 'Skyr');
 
-      final deleted = await dao.deleteEntry(id);
+      final (deleted, _) = (await dao.deleteEntry(id))!;
       expect(await dao.getEntry(id), isNull);
       expect(await dao.watchDayEntries(20260930).first, isEmpty);
 
-      await dao.restoreEntry(deleted!);
+      await dao.restoreEntry(deleted);
       expect(await dao.getEntry(id), deleted);
       expect(await dao.watchDayEntries(20260930).first, [deleted]);
     });
@@ -371,10 +371,10 @@ void main() {
       final product = await addProduct('Skyr');
       final id = await addEntry(15, DateTime(2026, 9, 30, 8), name: 'Skyr');
 
-      final deleted = await dao.deleteEntry(id);
+      final (deleted, _) = (await dao.deleteEntry(id))!;
       expect((await db.productsDao.getProduct(product.id))!.useCount, 0);
 
-      await dao.restoreEntry(deleted!);
+      await dao.restoreEntry(deleted);
       expect((await db.productsDao.getProduct(product.id))!.useCount, 1);
     });
 
@@ -395,12 +395,12 @@ void main() {
       await addEntry(15, DateTime(2026, 9, 28, 8), name: 'Skyr');
       final id = await addEntry(15, DateTime(2026, 9, 30, 8), name: 'Skyr');
 
-      final deleted = await dao.deleteEntry(id);
+      final (deleted, _) = (await dao.deleteEntry(id))!;
       var updated = (await db.productsDao.getProduct(product.id))!;
       expect(updated.useCount, 1);
       expect(updated.lastUsedAt, DateTime(2026, 9, 28, 8));
 
-      await dao.restoreEntry(deleted!);
+      await dao.restoreEntry(deleted);
       updated = (await db.productsDao.getProduct(product.id))!;
       expect(updated.lastUsedAt, DateTime(2026, 9, 30, 8));
     });

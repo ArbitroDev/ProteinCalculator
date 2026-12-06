@@ -2084,6 +2084,14 @@
   "@recipeDeleted": {
     "description": "Error when saving a recipe that was deleted while it was edited."
   },
+  "recipeEntryDeleted": "Cette entrée a été supprimée entre-temps.",
+  "@recipeEntryDeleted": {
+    "description": "Error when saving an entry made from a recipe that was deleted while it was edited."
+  },
+  "recipeInvalidEatenGrams": "Indique un poids entier, de 1 à 9 999 g, qui apporte au moins 0,1 g de protéines.",
+  "@recipeInvalidEatenGrams": {
+    "description": "Error when the weight eaten of a recipe is not a valid weight."
+  },
   "recipeCookedWeight": "Poids du plat cuit (facultatif)",
   "@recipeCookedWeight": {
     "description": "Label of the weight of the dish once cooked."
@@ -2154,6 +2162,18 @@
   "recipeEatenParts": "Parts mangées",
   "@recipeEatenParts": {
     "description": "Label of the parts of a recipe added to the day."
+  },
+  "recipeEatenQuantity": "Quantité mangée",
+  "@recipeEatenQuantity": {
+    "description": "Label of the weight eaten of a recipe, when weighed rather than counted in parts."
+  },
+  "recipeEatenByWeight": "Indiquer un poids",
+  "@recipeEatenByWeight": {
+    "description": "Button to tell the weight eaten of a recipe rather than its parts."
+  },
+  "recipeEatenByParts": "Compter en parts",
+  "@recipeEatenByParts": {
+    "description": "Button to count the parts eaten of a recipe rather than its weight."
   },
   "recipeKeep": "Enregistrer dans mes préparations",
   "@recipeKeep": {

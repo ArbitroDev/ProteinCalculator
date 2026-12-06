@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
+import 'package:protein_calculator/core/database/entries_dao.dart';
 import 'package:protein_calculator/core/database/products_dao.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
@@ -652,6 +653,17 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
       );
     }
 
+    // The copy of the recipe saved with the entry, if it is made of parts
+    // or a weight of a recipe: protein locked, it still matches unless the
+    // name changed.
+    Future<EntryRecipe?> recipeOf() async {
+      if (name.isEmpty) return null;
+      final product = await db.productsDao.findByName(name);
+      return product == null
+          ? null
+          : db.recipesDao.entryRecipeOf(product, amount);
+    }
+
     switch (args) {
       case NewEntryArgs():
         await db.transaction(() async {
@@ -665,6 +677,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
             creatineDoses: form.creatineDoses,
             portionLabel: portion?.label,
             portionGrams: portion?.grams,
+            recipe: await recipeOf(),
           );
         });
       case EditEntryArgs(:final entryId):
@@ -674,6 +687,13 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
           // The new product goes first so this entry counts as one of its
           // uses.
           if (form.saveAsProduct) await setRoutine(await insertProduct(), null);
+          // The same food and amount keep the copy of the recipe, or its
+          // absence: an older entry is not caught up with a recipe, nor an
+          // entry with the recipe as it is now.
+          final unchanged =
+              entry.name == (name.isEmpty ? null : name) &&
+              entry.amount == amount;
+          final recipe = unchanged ? null : await recipeOf();
           await db.entriesDao.updateEntry(
             entry
                 .withAmount(amount)
@@ -684,6 +704,13 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
                   portionGrams: Value(portion?.grams),
                 ),
             createdAt: form.time,
+            recipe: unchanged
+                ? const KeepRecipe()
+                : recipe != null
+                ? ReplaceRecipe(recipe)
+                : entry.recipeParts != null
+                ? const ClearRecipe()
+                : const KeepRecipe(),
           );
         });
       case NewProductArgs():

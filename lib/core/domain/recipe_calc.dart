@@ -138,6 +138,23 @@ ProteinAmount recipeEntryAmount(RecipeTotals totals, int parts) =>
         ),
     };
 
+/// Amount of an entry of [grams] of the recipe of [totals], weighed rather
+/// than counted in parts: the protein of [recipeAmount] for that weight.
+/// Null when the recipe has no weight to take it from, its protein being
+/// typed directly, when [grams] is not a weight the forms take, or when it
+/// gives less than 0.1 g of protein.
+ProteinAmount? recipeEntryAmountByWeight(RecipeTotals totals, double grams) {
+  final recipe = recipeAmount(totals);
+  if (recipe is! PerQuantityAmount || !isValidFoodGrams(grams)) return null;
+  final amount = PerQuantityAmount(
+    consumedGrams: grams,
+    proteinPerReference: recipe.proteinPerReference,
+    referenceGrams: recipe.referenceGrams,
+    unit: recipe.unit,
+  );
+  return amount.proteinGrams < 0.1 ? null : amount;
+}
+
 /// Whether [amount], of a recipe or of the parts of it added to the day,
 /// has a protein the forms and the backups accept: from 0.1 to
 /// [maxProteinGrams], per part or for the parts added.

@@ -8,9 +8,52 @@ import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 
 part 'entries_dao.g.dart';
+
+/// Copy of a recipe kept with an entry made from it, see
+/// [Entries.recipeParts]: its parts, weight once cooked and ingredients,
+/// and the parts eaten, or null when a weight of it was eaten.
+@immutable
+class EntryRecipe {
+  const EntryRecipe({
+    required this.parts,
+    this.cookedGrams,
+    this.eatenParts,
+    required this.ingredients,
+  });
+
+  final int parts;
+  final double? cookedGrams;
+  final int? eatenParts;
+
+  /// In their order; their entry and position are set when saved.
+  final List<EntryIngredientsCompanion> ingredients;
+}
+
+/// What saving an entry does with the copy of its recipe.
+sealed class EntryRecipeChange {
+  const EntryRecipeChange();
+}
+
+/// Keeps the copy of the recipe, or its absence.
+final class KeepRecipe extends EntryRecipeChange {
+  const KeepRecipe();
+}
+
+/// Replaces the copy of the recipe by [recipe].
+final class ReplaceRecipe extends EntryRecipeChange {
+  const ReplaceRecipe(this.recipe);
+
+  final EntryRecipe recipe;
+}
+
+/// Removes the copy of the recipe: the entry no longer matches it.
+final class ClearRecipe extends EntryRecipeChange {
+  const ClearRecipe();
+}
 
 /// Protein total of one app day, split by part of the day, and its creatine
 /// doses.
@@ -50,7 +93,7 @@ class DaySummary {
   String toString() => 'DaySummary($dayKey, $bySlot, $creatineDoses doses)';
 }
 
-@DriftAccessor(tables: [Entries, Products])
+@DriftAccessor(tables: [Entries, Products, EntryIngredients])
 class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
   EntriesDao(super.attachedDatabase);
 
@@ -140,6 +183,7 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
     int creatineDoses = 0,
     String? portionLabel,
     double? portionGrams,
+    EntryRecipe? recipe,
   }) {
     final columns = amountColumns(amount);
     return transaction(() async {
@@ -163,12 +207,39 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
           ),
           portionLabel: Value(portionGrams == null ? null : portionLabel),
           portionGrams: Value(portionGrams),
+          recipeParts: Value(recipe?.parts),
+          recipeCookedGrams: Value(recipe?.cookedGrams),
+          recipeEatenParts: Value(recipe?.eatenParts),
         ),
       );
+      if (recipe != null) await _insertIngredients(id, recipe);
       await attachedDatabase.refreshUses(entryNameKey(name));
       return id;
     });
   }
+
+  /// Saves the ingredients of [recipe] as those of the entry [entryId].
+  Future<void> _insertIngredients(int entryId, EntryRecipe recipe) async {
+    for (final (position, ingredient) in recipe.ingredients.indexed) {
+      await into(entryIngredients).insert(
+        ingredient.copyWith(
+          id: const Value.absent(),
+          entryId: Value(entryId),
+          position: Value(position),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteIngredients(int entryId) =>
+      (delete(entryIngredients)..where((i) => i.entryId.equals(entryId))).go();
+
+  /// Ingredients of the entry [entryId] made from a recipe, in their order.
+  Future<List<EntryIngredient>> getEntryIngredients(int entryId) =>
+      (select(entryIngredients)
+            ..where((i) => i.entryId.equals(entryId))
+            ..orderBy([(i) => OrderingTerm.asc(i.position)]))
+          .get();
 
   /// Grams of one creatine dose, for the doses added now.
   Future<double> _creatineDoseGrams() async =>
@@ -183,28 +254,44 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
     creatineDoses: 1,
   );
 
-  /// Adds one portion of [product] at [createdAt], as the product says.
+  /// Adds one portion of [product] at [createdAt], as the product says: one
+  /// part of a recipe, keeping a copy of it.
   Future<int> addPortion(
     Product product, {
     required DateTime createdAt,
     bool fromWatch = false,
-  }) => insertEntry(
-    name: product.name,
-    amount: product.amount,
-    createdAt: createdAt,
-    fromWatch: fromWatch,
-    creatineDoses: product.creatineDoses,
-  );
+  }) => transaction(() async {
+    final recipe = product.kind == ProductKind.recipe
+        ? await attachedDatabase.recipesDao.entryRecipeOf(
+            product,
+            product.amount,
+          )
+        : null;
+    return insertEntry(
+      name: product.name,
+      amount: product.amount,
+      createdAt: createdAt,
+      fromWatch: fromWatch,
+      creatineDoses: product.creatineDoses,
+      recipe: recipe,
+    );
+  });
 
   /// Saves the edited values of an existing entry, and the uses of products
   /// follow a name change. Its time, app day and part of the day are kept,
   /// unless [createdAt] moves it to another minute, as times are picked:
   /// they then follow it. Its creatine doses keep the grams of their dose,
-  /// or take the dose in force if they had none.
-  Future<void> updateEntry(Entry entry, {DateTime? createdAt}) {
+  /// or take the dose in force if they had none. [recipe] says what becomes
+  /// of the copy of its recipe. Returns false, saving nothing, if the entry
+  /// no longer exists.
+  Future<bool> updateEntry(
+    Entry entry, {
+    DateTime? createdAt,
+    EntryRecipeChange recipe = const KeepRecipe(),
+  }) {
     return transaction(() async {
       final previous = await getEntry(entry.id);
-      if (previous == null) return;
+      if (previous == null) return false;
       final time =
           createdAt != null && !_sameMinute(createdAt, previous.createdAt)
           ? createdAt
@@ -221,27 +308,63 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
               : entry.creatineDoseGrams ?? await _creatineDoseGrams(),
         ),
       );
-      await update(entries).replace(updated);
+      final saved = switch (recipe) {
+        KeepRecipe() => updated.copyWith(
+          recipeParts: Value(previous.recipeParts),
+          recipeCookedGrams: Value(previous.recipeCookedGrams),
+          recipeEatenParts: Value(previous.recipeEatenParts),
+        ),
+        ReplaceRecipe(:final recipe) => updated.copyWith(
+          recipeParts: Value(recipe.parts),
+          recipeCookedGrams: Value(recipe.cookedGrams),
+          recipeEatenParts: Value(recipe.eatenParts),
+        ),
+        ClearRecipe() => updated.copyWith(
+          recipeParts: const Value(null),
+          recipeCookedGrams: const Value(null),
+          recipeEatenParts: const Value(null),
+        ),
+      };
+      await update(entries).replace(saved);
+      switch (recipe) {
+        case KeepRecipe():
+          break;
+        case ReplaceRecipe(:final recipe):
+          await _deleteIngredients(entry.id);
+          await _insertIngredients(entry.id, recipe);
+        case ClearRecipe():
+          await _deleteIngredients(entry.id);
+      }
       await _refreshUses({previous.nameKey, updated.nameKey});
+      return true;
     });
   }
 
-  /// Deletes an entry and returns it, so the deletion can be undone with
-  /// [restoreEntry].
-  Future<Entry?> deleteEntry(int id) {
+  /// Deletes an entry, with the ingredients of its recipe, and returns them,
+  /// so the deletion can be undone with [restoreEntry].
+  Future<(Entry, List<EntryIngredient>)?> deleteEntry(int id) {
     return transaction(() async {
       final entry = await getEntry(id);
       if (entry == null) return null;
+      final ingredients = await getEntryIngredients(id);
+      await _deleteIngredients(id);
       await (delete(entries)..where((e) => e.id.equals(id))).go();
       await _refreshUses({entry.nameKey});
-      return entry;
+      return (entry, ingredients);
     });
   }
 
-  /// Puts back an entry removed by [deleteEntry], with the same id.
-  Future<void> restoreEntry(Entry entry) {
+  /// Puts back an entry removed by [deleteEntry], and its [ingredients],
+  /// with the same ids: they are never given again.
+  Future<void> restoreEntry(
+    Entry entry, [
+    List<EntryIngredient> ingredients = const [],
+  ]) {
     return transaction(() async {
       await into(entries).insert(entry);
+      for (final ingredient in ingredients) {
+        await into(entryIngredients).insert(ingredient);
+      }
       await _refreshUses({entry.nameKey});
     });
   }

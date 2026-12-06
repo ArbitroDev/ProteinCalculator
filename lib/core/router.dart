@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/home_shell.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_page.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
@@ -33,6 +34,14 @@ abstract final class AppRoutes {
       '$newEntry?barcode=$barcode';
 
   static String editEntry(int entryId) => '/entries/$entryId';
+
+  /// The entry [entryId], made from a recipe, edited as a recipe.
+  static String editRecipeEntry(int entryId) => '/entries/$entryId/recipe';
+
+  /// Where [entry] is edited: as a recipe when made from one.
+  static String openEntry(Entry entry) => entry.recipeParts != null
+      ? editRecipeEntry(entry.id)
+      : editEntry(entry.id);
 
   static String historyDay(int dayKey) => '$history/$dayKey';
 
@@ -198,6 +207,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             _id(state, 'id') == null ? AppRoutes.today : null,
         builder: (context, state) =>
             EntryFormPage(args: EditEntryArgs(_id(state, 'id')!)),
+      ),
+      GoRoute(
+        path: '/entries/:id/recipe',
+        redirect: (context, state) =>
+            _id(state, 'id') == null ? AppRoutes.today : null,
+        builder: (context, state) =>
+            RecipePage(args: EditRecipeEntryArgs(_id(state, 'id')!)),
       ),
     ],
   );

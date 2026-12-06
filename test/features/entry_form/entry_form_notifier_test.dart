@@ -1,15 +1,18 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
+import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 import 'package:protein_calculator/core/food_facts/food_facts.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/foods/common_foods.dart';
@@ -1208,6 +1211,125 @@ void main() {
 
       expect(stateOf(edit).portionGrams, isNull);
       expect(stateOf(edit).portionCount, isNull);
+    });
+  });
+
+  group('an entry made from a recipe', () {
+    /// The gratin, in 4 parts of 250 g, 25 g of protein each.
+    Future<Product> saveGratin() async {
+      final id = await db.recipesDao.saveRecipe(
+        name: 'Gratin',
+        parts: 4,
+        amount: const PerQuantityAmount(
+          consumedGrams: 250,
+          proteinPerReference: 25,
+          referenceGrams: 250,
+        ),
+        ingredients: [
+          RecipeIngredientsCompanion.insert(
+            recipeId: 0,
+            position: 0,
+            source: IngredientSource.free,
+            name: 'Poulet',
+            mode: EntryMode.perQuantity,
+            consumedGrams: const Value(1000),
+            proteinPerReference: const Value(10),
+            referenceGrams: const Value(100),
+          ),
+        ],
+        now: DateTime(2026, 9, 1),
+      );
+      return (await db.productsDao.getProduct(id!))!;
+    }
+
+    test('keeps the recipe of a weight of it', () async {
+      final gratin = await saveGratin();
+      const args = NewEntryArgs();
+      final form = await open(args);
+      form
+        ..applyProduct(gratin)
+        ..setConsumed('450');
+
+      expect(await form.submit(), isTrue);
+
+      final entry = (await todayEntries()).single;
+      expect(entry.recipeParts, 4);
+      expect(entry.recipeEatenParts, isNull);
+      expect(entry.consumedGrams, 450);
+      expect(await db.entriesDao.getEntryIngredients(entry.id), hasLength(1));
+    });
+
+    test('loses its recipe once named after something else', () async {
+      final gratin = await saveGratin();
+      final id = await db.entriesDao.addPortion(
+        gratin,
+        createdAt: DateTime(2026, 10, 1, 8),
+      );
+      final args = EditEntryArgs(id);
+      final form = await open(args);
+      form.setName('Reste de gratin');
+
+      expect(await form.submit(), isTrue);
+
+      final entry = (await db.entriesDao.getEntry(id))!;
+      expect(entry.name, 'Reste de gratin');
+      expect(entry.recipeParts, isNull);
+      expect(entry.recipeEatenParts, isNull);
+      expect(await db.entriesDao.getEntryIngredients(id), isEmpty);
+    });
+
+    test('an older entry of the recipe stays as it is when edited', () async {
+      final gratin = await saveGratin();
+      final id = await db.entriesDao.insertEntry(
+        name: 'Gratin',
+        amount: gratin.amount,
+        createdAt: DateTime(2026, 10, 1, 8),
+      );
+      final args = EditEntryArgs(id);
+      final form = await open(args);
+      form.setTime(DateTime(2026, 10, 1, 7));
+
+      expect(await form.submit(), isTrue);
+
+      final entry = (await db.entriesDao.getEntry(id))!;
+      expect(entry.createdAt, DateTime(2026, 10, 1, 7));
+      expect(entry.recipeParts, isNull);
+      expect(await db.entriesDao.getEntryIngredients(id), isEmpty);
+    });
+
+    test('keeps its own copy while its food and amount stay', () async {
+      final gratin = await saveGratin();
+      final id = await db.entriesDao.addPortion(
+        gratin,
+        createdAt: DateTime(2026, 10, 1, 8),
+      );
+      await db.recipesDao.saveRecipe(
+        id: gratin.id,
+        name: 'Gratin',
+        parts: 4,
+        amount: gratin.amount,
+        ingredients: [
+          RecipeIngredientsCompanion.insert(
+            recipeId: 0,
+            position: 0,
+            source: IngredientSource.free,
+            name: 'Dinde',
+            mode: EntryMode.perQuantity,
+            consumedGrams: const Value(1000),
+            proteinPerReference: const Value(10),
+            referenceGrams: const Value(100),
+          ),
+        ],
+        now: DateTime(2026, 9, 2),
+      );
+      final args = EditEntryArgs(id);
+      final form = await open(args);
+      form.setTime(DateTime(2026, 10, 1, 7));
+
+      expect(await form.submit(), isTrue);
+
+      final ingredients = await db.entriesDao.getEntryIngredients(id);
+      expect(ingredients.single.name, 'Poulet');
     });
   });
 }

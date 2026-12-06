@@ -15,6 +15,7 @@ import 'generated/schema_v15.dart' as v15;
 import 'generated/schema_v16.dart' as v16;
 import 'generated/schema_v17.dart' as v17;
 import 'generated/schema_v18.dart' as v18;
+import 'generated/schema_v19.dart' as v19;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
@@ -750,6 +751,48 @@ void main() {
         expect(settings.dailyGoalGrams, 140);
         expect(settings.christmasTheme, 0);
         expect(settings.monthRecapDone, equals(null));
+      },
+    );
+  });
+
+  test('migration from v18 to v19 keeps the entries, none made from a '
+      'recipe', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 18,
+      newVersion: 19,
+      createOld: v18.DatabaseAtV18.new,
+      createNew: v19.DatabaseAtV19.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.entries,
+          const v18.EntriesData(
+            id: 1,
+            name: 'Gratin',
+            nameKey: 'gratin',
+            mode: 'perQuantity',
+            proteinGrams: 25,
+            consumedGrams: 250,
+            proteinPerReference: 25,
+            referenceGrams: 250,
+            createdAt: 1790000000,
+            dayKey: 20260921,
+            slot: 'afternoon',
+            fromWatch: 0,
+            unit: 'grams',
+            creatineDoses: 0,
+            portionGrams: 250,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final entry = await newDb.select(newDb.entries).getSingle();
+        expect(entry.proteinGrams, 25);
+        expect(entry.portionGrams, 250);
+        expect(entry.recipeParts, equals(null));
+        expect(entry.recipeCookedGrams, equals(null));
+        expect(entry.recipeEatenParts, equals(null));
+        expect(await newDb.select(newDb.entryIngredients).get(), isEmpty);
       },
     );
   });

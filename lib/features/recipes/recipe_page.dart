@@ -25,6 +25,7 @@ import 'package:protein_calculator/core/widgets/product_description.dart';
 import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/features/entry_form/calculation_card.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
+import 'package:protein_calculator/features/entry_form/entry_time.dart';
 import 'package:protein_calculator/features/entry_form/suggestions.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_notifier.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
@@ -52,9 +53,11 @@ class RecipePage extends ConsumerWidget {
           tooltip: l10n.close,
           onPressed: () => context.pop(),
         ),
-        title: Text(
-          args is EditRecipeArgs ? l10n.editRecipeTitle : l10n.newRecipeTitle,
-        ),
+        title: Text(switch (args) {
+          EditRecipeArgs() => l10n.editRecipeTitle,
+          EditRecipeEntryArgs() => l10n.editEntryTitle,
+          NewRecipeArgs() => l10n.newRecipeTitle,
+        }),
       ),
       body: ContentWidth(
         child: form == null
@@ -80,6 +83,7 @@ class _RecipeView extends ConsumerStatefulWidget {
 class _RecipeViewState extends ConsumerState<_RecipeView> {
   late final _name = TextEditingController(text: widget.form.name);
   late final _cooked = TextEditingController(text: widget.form.cookedGrams);
+  late final _eaten = TextEditingController(text: widget.form.eatenGrams);
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   final _searchKey = GlobalKey();
@@ -95,6 +99,7 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
   void dispose() {
     _name.dispose();
     _cooked.dispose();
+    _eaten.dispose();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -164,6 +169,14 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
     }
   }
 
+  /// Tells the weight eaten rather than the parts, or the other way, the
+  /// weight starting as that of the parts.
+  void _setEatenByWeight(bool value) {
+    _notifier.setEatenByWeight(value);
+    final grams = ref.read(recipeFormProvider(widget.args)).value?.eatenGrams;
+    if (grams != null && grams != _eaten.text) _eaten.text = grams;
+  }
+
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
@@ -191,7 +204,9 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
     final forDay = switch (widget.args) {
       NewRecipeArgs(:final forDay) => forDay,
       EditRecipeArgs() => false,
+      EditRecipeEntryArgs() => true,
     };
+    final forEntry = widget.args is EditRecipeEntryArgs;
 
     final query = _search.text;
     final suggestions = query.trim().isEmpty
@@ -220,7 +235,7 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
         return l10n.errorNameTaken;
       }
       if (form.errors.contains(RecipeFormError.deleted)) {
-        return l10n.recipeDeleted;
+        return forEntry ? l10n.recipeEntryDeleted : l10n.recipeDeleted;
       }
       return null;
     }
@@ -347,12 +362,34 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                   accent: !forDay,
                 ),
                 if (forDay) ...[
-                  _Label(l10n.recipeEatenParts),
+                  _Label(
+                    totals != null && form.eatenWeighed(totals)
+                        ? l10n.recipeEatenQuantity
+                        : l10n.recipeEatenParts,
+                  ),
                   _EatenCard(
-                    parts: form.eatenParts,
+                    form: form,
                     totals: totals,
                     locale: locale,
+                    grams: _eaten,
                     onParts: _notifier.setEatenParts,
+                    onGrams: _notifier.setEatenGrams,
+                    onByWeight: _setEatenByWeight,
+                  ),
+                ],
+                if (forEntry) ...[
+                  _Label(l10n.formWhen),
+                  EntryTime(
+                    time: form.time,
+                    now: ref.watch(clockProvider)(),
+                    locale: locale,
+                    canReset: false,
+                    errorText: form.errors.contains(RecipeFormError.futureTime)
+                        ? l10n.errorFutureTime
+                        : null,
+                    onChanged: (time) {
+                      if (time != null) _notifier.setTime(time);
+                    },
                   ),
                 ],
                 if (form.errors.contains(RecipeFormError.invalidProtein))
@@ -386,7 +423,13 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                   ),
-                  child: Text(forDay ? l10n.addEntry : l10n.recipeSave),
+                  child: Text(
+                    forEntry
+                        ? l10n.save
+                        : forDay
+                        ? l10n.addEntry
+                        : l10n.recipeSave,
+                  ),
                 ),
               ],
             ),
@@ -1037,20 +1080,27 @@ class _PartsCard extends StatelessWidget {
   }
 }
 
-/// Parts of a recipe added to the day, and their protein on the accent:
-/// what the form adds.
+/// What was eaten of a recipe added to the day, or of an entry made from
+/// one: parts, or a weight when the recipe has one, and their protein on the
+/// accent: what the form adds.
 class _EatenCard extends StatelessWidget {
   const _EatenCard({
-    required this.parts,
+    required this.form,
     required this.totals,
     required this.locale,
+    required this.grams,
     required this.onParts,
+    required this.onGrams,
+    required this.onByWeight,
   });
 
-  final int parts;
+  final RecipeFormState form;
   final RecipeTotals? totals;
   final String locale;
+  final TextEditingController grams;
   final ValueChanged<int> onParts;
+  final ValueChanged<String> onGrams;
+  final ValueChanged<bool> onByWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -1058,7 +1108,10 @@ class _EatenCard extends StatelessWidget {
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final totals = this.totals;
-    final amount = totals == null ? null : recipeEntryAmount(totals, parts);
+    final parts = form.eatenParts;
+    final weighable = totals != null && RecipeFormState.weighable(totals);
+    final weighed = totals != null && form.eatenWeighed(totals);
+    final amount = totals == null ? null : form.eatenAmount(totals);
     return Container(
       decoration: BoxDecoration(
         color: colors.surfaceRaised,
@@ -1070,24 +1123,52 @@ class _EatenCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PortionCounter(
-                  count: parts.toDouble(),
-                  locale: locale,
-                  onChanged: onParts,
-                  lessTooltip: l10n.lessPart,
-                  moreTooltip: l10n.morePart,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n.recipePartCount(parts),
-                    style: textTheme.bodyMedium!.copyWith(
-                      color: colors.textSecondary,
+                if (weighed)
+                  GramsField(
+                    controller: grams,
+                    onChanged: onGrams,
+                    errorText:
+                        form.errors.contains(RecipeFormError.invalidEatenGrams)
+                        ? l10n.recipeInvalidEatenGrams
+                        : null,
+                  )
+                else
+                  Row(
+                    children: [
+                      PortionCounter(
+                        count: parts.toDouble(),
+                        locale: locale,
+                        onChanged: onParts,
+                        lessTooltip: l10n.lessPart,
+                        moreTooltip: l10n.morePart,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.recipePartCount(parts),
+                          style: textTheme.bodyMedium!.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                if (weighable)
+                  TextButton.icon(
+                    onPressed: () => onByWeight(!weighed),
+                    icon: Icon(
+                      weighed ? LucideIcons.hash : LucideIcons.scale,
+                      size: 18,
+                    ),
+                    label: Text(
+                      weighed
+                          ? l10n.recipeEatenByParts
+                          : l10n.recipeEatenByWeight,
                     ),
                   ),
-                ),
               ],
             ),
           ),
