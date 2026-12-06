@@ -241,6 +241,40 @@ void main() {
     expect(find.byType(ChristmasDay), findsNothing);
   });
 
+  testWidgets('December is still shared dressed for Christmas until '
+      'January 1', (tester) async {
+    reduceMotion(tester);
+    tester.view
+      ..physicalSize = const Size(1236, 2400)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await db.entriesDao.insertEntry(
+      amount: DirectAmount(60),
+      createdAt: DateTime(2026, 12, 10, 8),
+    );
+    await pumpApp(tester, db, now: DateTime(2026, 12, 28, 9), christmas: true);
+    expect(knitted, findsNothing);
+
+    await tester.tap(find.byTooltip('History'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Share'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Month'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ChristmasDay), findsNWidgets(25));
+
+    // The other months stay plain.
+    await tester.tap(find.byTooltip('Previous period'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChristmasDay), findsNothing);
+    await disposeApp(tester, db);
+  });
+
   testWidgets('turning the theme off in the menu undresses the app', (
     tester,
   ) async {

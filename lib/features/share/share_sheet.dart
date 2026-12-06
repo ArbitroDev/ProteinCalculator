@@ -302,7 +302,8 @@ Future<Uint8List> captureTile(GlobalKey key) async {
 /// Dresses the tiles under it for Christmas, as the app is: red in place of
 /// the orange, see [shareTileColors], snow on the shakers, the baubles of the
 /// calendar. The share sheet puts it over the tiles while the Christmas
-/// theme is on.
+/// theme is on, and the month of December over its tile until January 1,
+/// see `sharedChristmasMonth`.
 class ShareTileChristmas extends InheritedWidget {
   const ShareTileChristmas({
     super.key,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
+import 'package:protein_calculator/core/domain/christmas.dart';
 import 'package:protein_calculator/core/domain/day_progress.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
 import 'package:protein_calculator/core/formatting.dart';
@@ -181,6 +182,12 @@ List<ShareChoice> historyShareChoices(
     if (ref.read(hevyImportedAtProvider).value != null) CalendarMode.hevy,
   ];
 
+  // After the season, the December just ended is still shared dressed for
+  // Christmas if the theme is on.
+  final christmasMonth = (ref.read(christmasThemeProvider).value ?? false)
+      ? sharedChristmasMonth(todayKey)
+      : null;
+
   final month = ShareChoice(
     label: l10n.statsMonth,
     fileName: (options) {
@@ -200,19 +207,25 @@ List<ShareChoice> historyShareChoices(
       name: (offset) => formatMonth(monthAt(offset), locale),
       oldest: (first.year - today.year) * 12 + first.month - today.month,
     ),
-    build: (options) => CalendarMonthTile(
-      data: MonthShare(
-        month: monthAt(options.offset),
-        grams: grams,
-        goalOf: goalOf,
-        todayKey: todayKey,
-        firstAppDayKey: firstKey,
-        firstWeekday: firstWeekday,
-        creatineDays: creatineDays,
-        hevyDays: hevyDays,
-        mode: modes[options.variant],
-      ),
-    ),
+    build: (options) {
+      final month = monthAt(options.offset);
+      final tile = CalendarMonthTile(
+        data: MonthShare(
+          month: month,
+          grams: grams,
+          goalOf: goalOf,
+          todayKey: todayKey,
+          firstAppDayKey: firstKey,
+          firstWeekday: firstWeekday,
+          creatineDays: creatineDays,
+          hevyDays: hevyDays,
+          mode: modes[options.variant],
+        ),
+      );
+      return month == christmasMonth
+          ? ShareTileChristmas(christmas: true, child: tile)
+          : tile;
+    },
   );
   final week = ShareChoice(
     label: l10n.shareChoiceLastDays,
