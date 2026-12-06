@@ -615,14 +615,18 @@ class _AddMenuRoute extends PopupRoute<String> {
               children: [
                 icon,
                 const SizedBox(width: 8),
+                // Smaller rather than cut when the half of the pill is
+                // narrow, as "Préparation" on a small phone.
                 Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyLarge!.copyWith(
-                      color: ink,
-                      fontWeight: FontWeight.w600,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: textTheme.bodyLarge!.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -634,7 +638,13 @@ class _AddMenuRoute extends PopupRoute<String> {
         excludeSemantics: true,
         child: InkWell(
           onTap: () => Navigator.of(context).pop(route),
-          child: Padding(padding: const EdgeInsets.all(6), child: content),
+          child: Padding(
+            // Clear of the rounded ends of the pill.
+            padding: vertical
+                ? const EdgeInsets.all(6)
+                : const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            child: content,
+          ),
         ),
       );
     }

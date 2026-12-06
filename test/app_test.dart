@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:protein_calculator/app.dart';
@@ -111,6 +112,34 @@ void main() {
         await tester.tap(find.byTooltip('Statistics'));
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, 'Statistics'), findsOneWidget);
+        await disposeApp(tester, db);
+      });
+    }
+
+    for (final christmas in [false, true]) {
+      testWidgets('the choices of the add menu are whole in French on a '
+          'narrow phone${christmas ? ', knitted' : ''}', (tester) async {
+        tester.view.physicalSize = const Size(320, 640) * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final db = openTestDatabase();
+        await db.settingsDao.setDailyGoal(140);
+        await pumpApp(
+          tester,
+          db,
+          christmas: christmas,
+          locales: const [Locale('fr', 'FR')],
+        );
+
+        await tester.tap(find.byTooltip('Ajouter'));
+        await tester.pumpAndSettle();
+
+        for (final label in ['Entrée', 'Préparation']) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+        }
         await disposeApp(tester, db);
       });
     }
