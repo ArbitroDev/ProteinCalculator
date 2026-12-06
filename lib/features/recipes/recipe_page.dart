@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,6 +31,9 @@ import 'package:protein_calculator/features/scan/scan_button.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 /// Creates or edits a recipe: its ingredients, each unfolded to set its
+/// How long the page scrolls to an ingredient, or back to the search.
+const _revealDuration = Duration(milliseconds: 250);
+
 /// quantity, its weight once cooked, and the parts it is cut in.
 class RecipePage extends ConsumerWidget {
   const RecipePage({super.key, required this.args});
@@ -75,6 +80,8 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
   late final _name = TextEditingController(text: widget.form.name);
   late final _cooked = TextEditingController(text: widget.form.cookedGrams);
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+  final _searchKey = GlobalKey();
   bool _saving = false;
 
   /// Whether the product of a barcode scanned is being looked up.
@@ -88,14 +95,35 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
     _name.dispose();
     _cooked.dispose();
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
+  /// Adds an ingredient, which unfolds and takes the focus when it has a
+  /// quantity to type; the search keeps it otherwise, for the next one.
   void _picked(VoidCallback add) {
     add();
     _search.clear();
     setState(() {});
-    FocusScope.of(context).unfocus();
+  }
+
+  /// Folds the ingredient just filled in and goes back to the search, for
+  /// the next one.
+  void _nextIngredient() {
+    _notifier.expand(null);
+    _searchFocus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final search = _searchKey.currentContext;
+      if (search == null || !search.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          search,
+          alignment: 0.5,
+          duration: _revealDuration,
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    });
   }
 
   /// Scans a barcode and adds its product as an ingredient, then tells
@@ -230,13 +258,16 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                         _notifier.updateIngredient(index, change),
                     onCount: (count) => _notifier.setCount(index, count),
                     onRemove: () => _notifier.removeIngredient(index),
+                    onDone: _nextIngredient,
                   ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: TextField(
+                        key: _searchKey,
                         controller: _search,
+                        focusNode: _searchFocus,
                         onChanged: (_) => setState(() {}),
                         textCapitalization: TextCapitalization.sentences,
                         inputFormatters: [
@@ -398,10 +429,14 @@ class _IngredientTile extends StatelessWidget {
     required this.onChange,
     required this.onCount,
     required this.onRemove,
+    required this.onDone,
   });
 
   final IngredientDraft ingredient;
   final bool expanded;
+
+  /// Called once its last value is typed, from the keyboard.
+  final VoidCallback onDone;
 
   /// Whether its values keep the recipe from being saved.
   final bool invalid;
@@ -504,12 +539,14 @@ class _IngredientTile extends StatelessWidget {
               color: colors.textSecondary.withValues(alpha: 0.25),
             ),
             _IngredientEditor(
+              tile: context,
               ingredient: ingredient,
               invalid: invalid,
               locale: locale,
               onChange: onChange,
               onCount: onCount,
               onRemove: onRemove,
+              onDone: onDone,
             ),
           ],
         ],
@@ -521,20 +558,25 @@ class _IngredientTile extends StatelessWidget {
 /// The values of an unfolded ingredient, typed like those of an entry.
 class _IngredientEditor extends StatefulWidget {
   const _IngredientEditor({
+    required this.tile,
     required this.ingredient,
     required this.invalid,
     required this.locale,
     required this.onChange,
     required this.onCount,
     required this.onRemove,
+    required this.onDone,
   });
 
+  /// The ingredient, header included, brought into view when unfolded.
+  final BuildContext tile;
   final IngredientDraft ingredient;
   final bool invalid;
   final String locale;
   final void Function(EntryFormState Function(EntryFormState)) onChange;
   final ValueChanged<int> onCount;
   final VoidCallback onRemove;
+  final VoidCallback onDone;
 
   @override
   State<_IngredientEditor> createState() => _IngredientEditorState();
@@ -547,11 +589,59 @@ class _IngredientEditorState extends State<_IngredientEditor> {
   late final _consumed = TextEditingController(text: _start.consumed);
   late final _per = TextEditingController(text: _start.proteinPerReference);
   late final _reference = TextEditingController(text: _start.reference);
+  final _nameFocus = FocusNode();
+  final _proteinFocus = FocusNode();
+  final _consumedFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Unfolded, it comes into view with its first value to type selected:
+    // its name while it has none, or else its quantity, or its protein
+    // typed directly.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final form = widget.ingredient.form;
+      final free = widget.ingredient.source == IngredientSource.free;
+      final (focus, text) = switch (form.mode) {
+        _ when free && form.name.trim().isEmpty => (_nameFocus, _name),
+        EntryMode.perQuantity => (_consumedFocus, _consumed),
+        EntryMode.direct when free => (_proteinFocus, _protein),
+        EntryMode.direct => (null, null),
+      };
+      if (focus != null && text != null) {
+        text.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: text.text.length,
+        );
+        focus.requestFocus();
+      }
+      _reveal();
+      // Again once the keyboard took its room.
+      Future.delayed(const Duration(milliseconds: 350), _reveal);
+    });
+  }
+
+  void _reveal() {
+    final tile = widget.tile;
+    if (!mounted || !tile.mounted) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        tile,
+        alignment: 0.05,
+        duration: _revealDuration,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
 
   @override
   void dispose() {
     for (final controller in [_name, _protein, _consumed, _per, _reference]) {
       controller.dispose();
+    }
+    for (final focus in [_nameFocus, _proteinFocus, _consumedFocus]) {
+      focus.dispose();
     }
     super.dispose();
   }
@@ -575,6 +665,8 @@ class _IngredientEditorState extends State<_IngredientEditor> {
         reference: _reference,
         compact: true,
         totalLabel: l10n.formProteinLine,
+        consumedFocus: _consumedFocus,
+        onDone: widget.onDone,
         onPortions: (count) {
           final portion = form.portionGrams;
           if (portion == null) return;
@@ -624,6 +716,8 @@ class _IngredientEditorState extends State<_IngredientEditor> {
     } else {
       values = GramsField(
         controller: _protein,
+        focusNode: _proteinFocus,
+        onDone: widget.onDone,
         decimal: true,
         onChanged: (value) => widget.onChange(
           (f) => f.edited(EntryFormField.protein).copyWith(protein: value),
@@ -640,6 +734,8 @@ class _IngredientEditorState extends State<_IngredientEditor> {
           if (free) ...[
             TextField(
               controller: _name,
+              focusNode: _nameFocus,
+              textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.sentences,
               inputFormatters: [
                 LengthLimitingTextInputFormatter(maxNameLength),

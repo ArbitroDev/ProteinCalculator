@@ -26,7 +26,15 @@ class GramsField extends StatelessWidget {
     this.onUnitChanged,
     this.fillColor,
     this.accent = false,
+    this.focusNode,
+    this.onDone,
   });
+
+  final FocusNode? focusNode;
+
+  /// Called when the keyboard action is used, then "done" rather than
+  /// "next": the last field of a form part.
+  final VoidCallback? onDone;
 
   final TextEditingController controller;
 
@@ -57,12 +65,16 @@ class GramsField extends StatelessWidget {
     final symbol = quantityUnitSymbol(AppLocalizations.of(context), unit);
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       onChanged: onChanged,
+      onSubmitted: onDone == null ? null : (_) => onDone!(),
       style: accent ? textTheme.headlineSmall!.copyWith(color: ink) : null,
       cursorColor: accent ? ink : null,
       keyboardType: TextInputType.numberWithOptions(decimal: decimal),
       inputFormatters: [GramsInputFormatter(maxDecimals: decimal ? 1 : 0)],
-      textInputAction: TextInputAction.next,
+      textInputAction: onDone == null
+          ? TextInputAction.next
+          : TextInputAction.done,
       decoration: InputDecoration(
         // Shows that a value is to be typed.
         hintText: '0',
@@ -187,7 +199,17 @@ class CalculationCard extends StatelessWidget {
     this.totalLabel,
     this.showPortion = true,
     this.quantityLabel,
+    this.consumedFocus,
+    this.onDone,
   });
+
+  /// Focus of the quantity field.
+  final FocusNode? consumedFocus;
+
+  /// Called by the keyboard action of the last field: the quantity for a
+  /// food [EntryFormState.picked], whose content is set, or else the
+  /// reference quantity.
+  final VoidCallback? onDone;
 
   /// Whether the portion counter shows when there is a portion: not in the
   /// form of a product, which defines its portion.
@@ -295,6 +317,8 @@ class CalculationCard extends StatelessWidget {
                         width: 150,
                         child: GramsField(
                           controller: consumed,
+                          focusNode: consumedFocus,
+                          onDone: form.picked ? onDone : null,
                           unit: form.unit,
                           onUnitChanged: form.picked ? null : onUnit,
                           onChanged: onConsumed,
@@ -339,6 +363,7 @@ class CalculationCard extends StatelessWidget {
                             Expanded(
                               child: GramsField(
                                 controller: reference,
+                                onDone: onDone,
                                 unit: form.unit,
                                 onChanged: onReference,
                                 errorText: error(EntryFormField.reference),
