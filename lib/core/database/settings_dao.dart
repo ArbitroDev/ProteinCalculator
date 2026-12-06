@@ -84,6 +84,13 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
   Future<void> setSavedProductsCollapsed(bool collapsed) =>
       _write(AppSettingsCompanion(savedProductsCollapsed: Value(collapsed)));
 
+  /// Whether the products page folds its list of recipes.
+  Stream<bool> watchSavedRecipesCollapsed() =>
+      _row.watchSingle().map((settings) => settings.savedRecipesCollapsed);
+
+  Future<void> setSavedRecipesCollapsed(bool collapsed) =>
+      _write(AppSettingsCompanion(savedRecipesCollapsed: Value(collapsed)));
+
   /// Whether the products page folds its list of recent scans.
   Stream<bool> watchRecentScansCollapsed() =>
       _row.watchSingle().map((settings) => settings.recentScansCollapsed);

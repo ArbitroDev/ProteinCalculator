@@ -18,6 +18,7 @@ import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
+import 'package:protein_calculator/features/entry_form/calculation_card.dart';
 
 import '../../helpers.dart';
 
@@ -37,6 +38,8 @@ void main() {
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Entry'));
+    await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(1), '30');
     final save = find.widgetWithText(FilledButton, 'Add');
@@ -54,6 +57,8 @@ void main() {
     Future<void> openForm(WidgetTester tester) async {
       await pumpApp(tester, db);
       await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entry'));
       await tester.pumpAndSettle();
     }
 
@@ -100,6 +105,8 @@ void main() {
   testWidgets('picks the moment of a new entry', (tester) async {
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entry'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), '30');
 
@@ -224,6 +231,8 @@ void main() {
       await pumpApp(tester, db);
       await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Entry'));
+      await tester.pumpAndSettle();
       await tester.tap(fields.first);
       await tester.enterText(fields.first, 'Sk');
       await tester.pumpAndSettle();
@@ -311,6 +320,8 @@ void main() {
       await pumpApp(tester, db);
       await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Entry'));
+      await tester.pumpAndSettle();
       await tester.tap(fields.first);
       await tester.enterText(fields.first, name);
       await tester.runAsync(
@@ -377,9 +388,7 @@ void main() {
       // Its protein content cannot be typed over: quantity field only.
       expect(
         find.descendant(
-          of: find.byWidgetPredicate(
-            (widget) => widget.runtimeType.toString() == '_CalculationCard',
-          ),
+          of: find.byWidgetPredicate((widget) => widget is CalculationCard),
           matching: find.byType(TextField),
         ),
         findsOneWidget,
@@ -406,6 +415,8 @@ void main() {
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Add'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Entry'));
+    await tester.pumpAndSettle();
     expect(find.byTooltip('Scan a barcode'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Close'));
@@ -420,6 +431,8 @@ void main() {
   testWidgets('tells what is sent before the first scan', (tester) async {
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entry'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Scan a barcode'));
@@ -440,6 +453,8 @@ void main() {
   testWidgets('measures a quantity in milliliters', (tester) async {
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entry'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('From the product'));
     await tester.pumpAndSettle();

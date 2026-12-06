@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
@@ -28,14 +29,20 @@ final class FoodSuggestion extends Suggestion {
 /// Products, then common foods, whose name contains [query], names starting
 /// with it first; then the most used products, and the foods by name. A food
 /// with the name of a product is left out: the product of the user wins.
+/// Without [includeRecipes], for the ingredients of a recipe, the recipes
+/// are left out too.
 List<Suggestion> matchSuggestions({
   required String query,
   required List<Product> products,
   required List<CommonFood> foods,
   required String languageCode,
+  bool includeRecipes = true,
 }) {
   final key = productNameKey(query);
   if (key.isEmpty) return const [];
+  if (!includeRecipes) {
+    products = products.where((p) => p.kind != ProductKind.recipe).toList();
+  }
   int prefixFirst(String a, String b) =>
       (a.startsWith(key) ? 0 : 1) - (b.startsWith(key) ? 0 : 1);
 

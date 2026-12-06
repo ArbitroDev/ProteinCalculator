@@ -15,11 +15,9 @@ import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
-import 'package:protein_calculator/core/domain/portions.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
@@ -27,12 +25,12 @@ import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
-import 'package:protein_calculator/core/widgets/grams_input_formatter.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/notifications_off.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
-import 'package:protein_calculator/core/widgets/sliding_selector.dart';
+import 'package:protein_calculator/core/widgets/recipe_icon.dart';
 import 'package:protein_calculator/core/widgets/user_action.dart';
+import 'package:protein_calculator/features/entry_form/calculation_card.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_notifier.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
 import 'package:protein_calculator/features/entry_form/suggestions.dart';
@@ -562,7 +560,7 @@ class _FormViewState extends ConsumerState<_FormView> {
                       onClose: _dismissSuggestions,
                     ),
                   const SizedBox(height: 14),
-                  _OptionSelector(
+                  OptionSelector(
                     values: EntryMode.values,
                     selected: form.mode,
                     label: (value) => switch (value) {
@@ -573,24 +571,30 @@ class _FormViewState extends ConsumerState<_FormView> {
                   ),
                   if (form.mode == EntryMode.direct) ...[
                     _Label(l10n.formProtein),
-                    _GramsField(
+                    GramsField(
                       controller: _protein,
                       decimal: true,
-                      // The protein of an entry, on the accent like the
-                      // total of the calculation card.
-                      accent: !args.isProduct,
+                      // On the accent, like the total of the calculation
+                      // card.
+                      accent: true,
                       onChanged: _dismissing(_notifier.setProtein),
                       errorText: error(EntryFormField.protein),
                       fillColor: fill(EntryFormField.protein),
                     ),
-                  ] else if (!args.isProduct) ...[
+                  ] else ...[
                     _Label(l10n.formCalculation),
-                    _CalculationCard(
+                    CalculationCard(
                       form: form,
                       locale: locale,
                       consumed: _consumed,
                       per: _per,
                       reference: _reference,
+                      // A product defines its portion: no portions to count.
+                      showPortion: !args.isProduct,
+                      quantityLabel: args.isProduct ? l10n.formPortion : null,
+                      totalLabel: args.isProduct
+                          ? l10n.formProteinPerPortion
+                          : null,
                       onPortions: _dismissing((count) {
                         final text = _notifier.setPortionCount(count);
                         if (text != null) _consumed.text = text;
@@ -602,56 +606,6 @@ class _FormViewState extends ConsumerState<_FormView> {
                       error: error,
                       fill: fill,
                     ),
-                  ] else ...[
-                    _Label(l10n.formPortion),
-                    _GramsField(
-                      controller: _consumed,
-                      unit: form.unit,
-                      onUnitChanged: _dismissing(_notifier.setUnit),
-                      onChanged: _dismissing(_notifier.setConsumed),
-                      errorText: error(EntryFormField.consumed),
-                      fillColor: fill(EntryFormField.consumed),
-                    ),
-                    _Label(l10n.formProductProtein),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _GramsField(
-                            controller: _per,
-                            decimal: true,
-                            onChanged: _dismissing(
-                              _notifier.setProteinPerReference,
-                            ),
-                            errorText: error(
-                              EntryFormField.proteinPerReference,
-                            ),
-                            fillColor: fill(EntryFormField.proteinPerReference),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
-                          child: Text(
-                            l10n.formPer,
-                            style: Theme.of(context).textTheme.bodyLarge!
-                                .copyWith(
-                                  color: AppColors.of(context).textSecondary,
-                                ),
-                          ),
-                        ),
-                        Expanded(
-                          child: _GramsField(
-                            controller: _reference,
-                            unit: form.unit,
-                            onChanged: _dismissing(_notifier.setReference),
-                            errorText: error(EntryFormField.reference),
-                            fillColor: fill(EntryFormField.reference),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _Result(grams: form.amount?.proteinGrams, locale: locale),
                   ],
                   if (_creatineShown) ...[
                     _Label(l10n.creatine, icon: creatineIcon),
@@ -680,7 +634,7 @@ class _FormViewState extends ConsumerState<_FormView> {
                   if (args.isProduct || form.saveAsProduct) ...[
                     const SizedBox(height: 8),
                     _Label(l10n.routineTitle),
-                    _OptionSelector(
+                    OptionSelector(
                       values: DailyRoutine.values,
                       selected: form.routine,
                       label: (value) => switch (value) {
@@ -730,7 +684,7 @@ class _FormViewState extends ConsumerState<_FormView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!args.isProduct)
-                    _SaveAsProduct(
+                    SaveOption(
                       value: form.saveAsProduct,
                       label: l10n.saveAsProduct,
                       // A new product needs a name of its own.
@@ -954,219 +908,6 @@ class _Label extends StatelessWidget {
   }
 }
 
-class _GramsField extends StatelessWidget {
-  const _GramsField({
-    required this.controller,
-    required this.onChanged,
-    required this.errorText,
-    this.decimal = false,
-    this.unit = QuantityUnit.grams,
-    this.onUnitChanged,
-    this.fillColor,
-    this.accent = false,
-  });
-
-  final TextEditingController controller;
-
-  /// Shows the value on the accent, in large dark text: the protein of an
-  /// entry typed directly.
-  final bool accent;
-
-  /// Allows one decimal: protein amounts take one, quantities of food none.
-  final bool decimal;
-
-  /// Unit shown after the value: protein amounts are always in grams.
-  final QuantityUnit unit;
-
-  /// Lets the user pick the [unit] in a list, shown in place of its symbol.
-  final ValueChanged<QuantityUnit>? onUnitChanged;
-
-  /// Background of the field, the theme's if null.
-  final Color? fillColor;
-  final ValueChanged<String> onChanged;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    final onUnitChanged = this.onUnitChanged;
-    final textTheme = Theme.of(context).textTheme;
-    final colors = AppColors.of(context);
-    final ink = colors.onAccent;
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      style: accent ? textTheme.headlineSmall!.copyWith(color: ink) : null,
-      cursorColor: accent ? ink : null,
-      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-      inputFormatters: [GramsInputFormatter(maxDecimals: decimal ? 1 : 0)],
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        suffixText: onUnitChanged == null
-            ? quantityUnitSymbol(AppLocalizations.of(context), unit)
-            : null,
-        suffixIcon: onUnitChanged == null
-            ? null
-            : _UnitList(unit: unit, onChanged: onUnitChanged),
-        errorText: errorText,
-        errorMaxLines: 2,
-        fillColor: accent ? colors.accent : fillColor,
-        suffixStyle: accent
-            ? textTheme.titleMedium!.copyWith(color: ink)
-            : null,
-        focusedBorder: accent
-            ? OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: ink, width: 1.5),
-              )
-            : null,
-      ),
-    );
-  }
-}
-
-/// List of the units of a quantity, at the end of its field.
-class _UnitList extends StatelessWidget {
-  const _UnitList({required this.unit, required this.onChanged});
-
-  final QuantityUnit unit;
-  final ValueChanged<QuantityUnit> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = AppColors.of(context);
-    return Semantics(
-      label: l10n.formUnit,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Sets the list apart from the value: only the unit opens it.
-          Container(
-            width: 1,
-            height: 24,
-            color: colors.textSecondary.withValues(alpha: 0.3),
-          ),
-          const SizedBox(width: 14),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 10),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<QuantityUnit>(
-                value: unit,
-                isDense: true,
-                borderRadius: BorderRadius.circular(10),
-                dropdownColor: colors.surfaceRaised,
-                icon: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 6),
-                  child: Icon(
-                    LucideIcons.chevronDown,
-                    size: 16,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                style: Theme.of(context).textTheme.bodyLarge,
-                items: [
-                  for (final value in QuantityUnit.values)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(quantityUnitSymbol(l10n, value)),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) onChanged(value);
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Options of equal width, the selected one on a sliding pill.
-class _OptionSelector<T> extends StatelessWidget {
-  const _OptionSelector({
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.onChanged,
-    this.disabled = const {},
-  });
-
-  final List<T> values;
-  final T selected;
-  final String Function(T value) label;
-  final ValueChanged<T> onChanged;
-
-  /// Options shown as unavailable, which still call [onChanged] when tapped.
-  final Set<T> disabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final style = Theme.of(context).textTheme.bodyMedium!;
-
-    Widget option(T value) {
-      final isSelected = value == selected;
-      final isDisabled = disabled.contains(value);
-      final color = isSelected
-          ? colors.onSelection
-          : colors.textSecondary.withValues(alpha: isDisabled ? 0.5 : 1);
-      return Semantics(
-        button: true,
-        selected: isSelected,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: () => onChanged(value),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (isDisabled) ...[
-                    Icon(LucideIcons.bellOff, size: 14, color: color),
-                    const SizedBox(width: 5),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label(value),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style.copyWith(
-                        color: color,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: SlidingSelector(
-        selectedIndex: values.indexOf(selected),
-        gap: 6,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-        children: [for (final value in values) option(value)],
-      ),
-    );
-  }
-}
-
 /// What the chosen routine does, and its time, tapped to change it.
 class _RoutineTime extends StatelessWidget {
   const _RoutineTime({
@@ -1385,14 +1126,23 @@ class _Suggestions extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: _markSize,
-                      child: suggestion is ProductSuggestion
-                          ? Icon(
-                              LucideIcons.shoppingBasket,
-                              size: _markSize,
-                              color: colors.textSecondary,
-                              semanticLabel: l10n.savedProduct,
-                            )
-                          : null,
+                      child: switch (suggestion) {
+                        ProductSuggestion(:final product)
+                            when product.kind == ProductKind.recipe =>
+                          Icon(
+                            recipeIcon,
+                            size: _markSize,
+                            color: colors.textSecondary,
+                            semanticLabel: l10n.savedRecipe,
+                          ),
+                        ProductSuggestion() => Icon(
+                          LucideIcons.shoppingBasket,
+                          size: _markSize,
+                          color: colors.textSecondary,
+                          semanticLabel: l10n.savedProduct,
+                        ),
+                        FoodSuggestion() => null,
+                      },
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -1417,493 +1167,6 @@ class _Suggestions extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Quantity of an entry counted per quantity, as a calculation read from
-/// top to bottom: portions times their grams, the quantity, the protein
-/// content, then the protein of the entry on the accent, like the cards of
-/// the parts of the day.
-class _CalculationCard extends StatelessWidget {
-  const _CalculationCard({
-    required this.form,
-    required this.locale,
-    required this.consumed,
-    required this.per,
-    required this.reference,
-    required this.onPortions,
-    required this.onConsumed,
-    required this.onUnit,
-    required this.onPer,
-    required this.onReference,
-    required this.error,
-    required this.fill,
-  });
-
-  final EntryFormState form;
-  final String locale;
-  final TextEditingController consumed;
-  final TextEditingController per;
-  final TextEditingController reference;
-  final ValueChanged<int> onPortions;
-  final ValueChanged<String> onConsumed;
-  final ValueChanged<QuantityUnit> onUnit;
-  final ValueChanged<String> onPer;
-  final ValueChanged<String> onReference;
-
-  final String? Function(EntryFormField) error;
-  final Color? Function(EntryFormField) fill;
-
-  static const _radius = 20.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final portionGrams = form.portionGrams;
-    final unitSymbol = quantityUnitSymbol(l10n, form.unit);
-    final protein = form.amount?.proteinGrams;
-    // The divider color of the theme is the card's own in the dark theme.
-    Widget divider() =>
-        Divider(height: 1, color: colors.textSecondary.withValues(alpha: 0.25));
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(_radius),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (portionGrams != null) ...[
-                  _CalculationLine(
-                    operator: null,
-                    child: Row(
-                      children: [
-                        _PortionCounter(
-                          count: form.portionCount,
-                          locale: locale,
-                          onChanged: onPortions,
-                        ),
-                        const SizedBox(width: 8),
-                        const _Operator('×'),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                form.portionLabel ?? l10n.formPortion,
-                                style: textTheme.bodyLarge,
-                              ),
-                              Text(
-                                '${formatGrams(portionGrams, locale)} '
-                                '$unitSymbol',
-                                style: textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  divider(),
-                ],
-                _CalculationLine(
-                  operator: portionGrams == null ? null : '=',
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.formQuantity,
-                          style: textTheme.bodyLarge,
-                        ),
-                      ),
-                      SizedBox(
-                        width: 150,
-                        child: _GramsField(
-                          controller: consumed,
-                          unit: form.unit,
-                          onUnitChanged: form.picked ? null : onUnit,
-                          onChanged: onConsumed,
-                          errorText: error(EntryFormField.consumed),
-                          fillColor: fill(EntryFormField.consumed),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                divider(),
-                _CalculationLine(
-                  operator: '×',
-                  child: form.picked
-                      ? _LockedProtein(form: form)
-                      : Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: _GramsField(
-                                controller: per,
-                                decimal: true,
-                                onChanged: onPer,
-                                errorText: error(
-                                  EntryFormField.proteinPerReference,
-                                ),
-                                fillColor: fill(
-                                  EntryFormField.proteinPerReference,
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
-                              child: Text(
-                                l10n.formPer,
-                                style: textTheme.bodyLarge!.copyWith(
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: _GramsField(
-                                controller: reference,
-                                unit: form.unit,
-                                onChanged: onReference,
-                                errorText: error(EntryFormField.reference),
-                                fillColor: fill(EntryFormField.reference),
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 16, 14),
-            decoration: BoxDecoration(
-              color: colors.accent,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(_radius),
-              ),
-            ),
-            child: Row(
-              children: [
-                _Operator('=', color: colors.onAccent),
-                Expanded(
-                  child: Text(
-                    l10n.formProteinTotal,
-                    style: textTheme.bodyLarge!.copyWith(
-                      color: colors.onAccent,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  protein == null
-                      ? '–'
-                      : l10n.grams(formatProtein(protein, locale)),
-                  style: textTheme.displaySmall!.copyWith(
-                    color: colors.onAccent,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One line of the [_CalculationCard], after the column of its operators.
-class _CalculationLine extends StatelessWidget {
-  const _CalculationLine({required this.operator, required this.child});
-
-  /// × or =, none on the first line.
-  final String? operator;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final operator = this.operator;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            if (operator != null) _Operator(operator),
-            Expanded(child: child),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Operator extends StatelessWidget {
-  const _Operator(this.symbol, {this.color});
-
-  final String symbol;
-
-  /// The secondary text color if null.
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 20,
-    child: ExcludeSemantics(
-      child: Text(
-        symbol,
-        style: Theme.of(context).textTheme.bodyLarge!
-            .copyWith(color: color ?? AppColors.of(context).textSecondary),
-      ),
-    ),
-  );
-}
-
-/// Protein content of the common food or product picked, which the entry
-/// takes as it is: the cross of the name field takes it away to type
-/// another.
-class _LockedProtein extends StatelessWidget {
-  const _LockedProtein({required this.form});
-
-  final EntryFormState form;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final locale = context.localeName;
-    final per = parseGrams(form.proteinPerReference) ?? 0;
-    final reference = parseGrams(form.reference) ?? defaultReferenceGrams;
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.formProteinLine, style: textTheme.bodyLarge),
-              // Where the value comes from: the Ciqual table, or a product
-              // of the user, marked like the products among the
-              // suggestions.
-              if (form.fromCiqual)
-                Text(l10n.formCiqual, style: textTheme.bodySmall)
-              else
-                Row(
-                  children: [
-                    Icon(
-                      LucideIcons.shoppingBasket,
-                      size: 13,
-                      color: AppColors.of(context).textSecondary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(l10n.formSavedSource, style: textTheme.bodySmall),
-                  ],
-                ),
-            ],
-          ),
-        ),
-        Text(
-          l10n.formPerReference(
-            l10n.grams(formatProtein(per, locale)),
-            '${formatGrams(reference, locale)} '
-            '${quantityUnitSymbol(l10n, form.unit)}',
-          ),
-          style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ],
-    );
-  }
-}
-
-/// Number of portions of the quantity, with buttons to the whole number
-/// below or above it; a count typed in grams can fall between two.
-class _PortionCounter extends StatelessWidget {
-  const _PortionCounter({
-    required this.count,
-    required this.locale,
-    required this.onChanged,
-  });
-
-  /// Null while the quantity is not valid.
-  final double? count;
-  final String locale;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final count = this.count;
-    final whole = count != null && (count - count.round()).abs() < 1e-9;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed: count != null && count > 1 + 1e-9
-                ? () => onChanged(stepPortions(count, up: false))
-                : null,
-            tooltip: l10n.lessPortion,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.minus, size: 20),
-          ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 32),
-            child: Text(
-              count == null ? '–' : NumberFormat('#0.#', locale).format(count),
-              textAlign: TextAlign.center,
-              style: textTheme.titleMedium!.copyWith(
-                color: count == null || whole ? null : colors.accentText,
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: count == null || count < maxPortions - 1e-9
-                ? () => onChanged(
-                    count == null ? 1 : stepPortions(count, up: true),
-                  )
-                : null,
-            tooltip: l10n.morePortion,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.plus, size: 20),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Result extends StatelessWidget {
-  const _Result({required this.grams, required this.locale});
-
-  final double? grams;
-  final String locale;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final value = grams;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          value == null ? '–' : l10n.grams(formatProtein(value, locale)),
-          style: textTheme.displaySmall!.copyWith(color: colors.accentText),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          l10n.formResult,
-          style: textTheme.bodyLarge!.copyWith(color: colors.textSecondary),
-        ),
-      ],
-    );
-  }
-}
-
-class _SaveAsProduct extends StatelessWidget {
-  const _SaveAsProduct({
-    required this.value,
-    required this.label,
-    required this.hint,
-    required this.onChanged,
-  });
-
-  final bool value;
-  final String label;
-
-  /// Why the option is not available, under its label.
-  final String? hint;
-
-  /// Null while the option is not available.
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final onChanged = this.onChanged;
-    final enabled = onChanged != null;
-    final labelStyle = textTheme.bodyLarge!.copyWith(
-      color: enabled ? null : colors.textSecondary,
-    );
-    // Height of the line of the label, so the box can be centered on it
-    // whatever the text size chosen on the phone.
-    final line = TextPainter(
-      text: TextSpan(text: label, style: labelStyle),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final lineHeight = line.height;
-    line.dispose();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: enabled ? () => onChanged(!value) : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The box itself sits on the left edge of the button below:
-              // its larger tap area overflows, the whole row being tappable.
-              SizedBox(
-                width: 18,
-                height: lineHeight,
-                child: Center(
-                  child: SizedBox.square(
-                    dimension: 18,
-                    child: OverflowBox(
-                      maxWidth: 40,
-                      maxHeight: 40,
-                      child: Checkbox(
-                        value: value,
-                        onChanged: enabled
-                            ? (checked) => onChanged(checked ?? false)
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: labelStyle),
-                    if (hint case final hint?)
-                      Text(
-                        hint,
-                        style: textTheme.bodySmall!.copyWith(fontSize: 11),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

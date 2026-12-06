@@ -7,6 +7,7 @@ import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/portions.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
@@ -163,6 +164,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
         creatineDoses: product.creatineDoses,
         clearPortion: true,
         fromCiqual: false,
+        fromRecipe: product.kind == ProductKind.recipe,
       ),
       amount,
     );
@@ -183,9 +185,9 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
     return form.copyWith(
       name: name ?? form.name,
       mode: EntryMode.perQuantity,
-      proteinPerReference: hasProtein ? _proteinText(protein) : '',
-      reference: _gramsText(defaultReferenceGrams),
-      consumed: serving == null ? '' : _gramsText(serving),
+      proteinPerReference: hasProtein ? proteinText(protein) : '',
+      reference: gramsText(defaultReferenceGrams),
+      consumed: serving == null ? '' : gramsText(serving),
       unit: scan.unit,
       barcode: scan.barcode,
       fromFoodFacts: {
@@ -210,31 +212,22 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
   ) => switch (amount) {
     DirectAmount(:final proteinGrams) => form.copyWith(
       mode: amount.mode,
-      protein: _proteinText(proteinGrams),
+      protein: proteinText(proteinGrams),
       consumed: '',
       proteinPerReference: '',
-      reference: _gramsText(defaultReferenceGrams),
+      reference: gramsText(defaultReferenceGrams),
       unit: QuantityUnit.grams,
     ),
     PerQuantityAmount() => form.copyWith(
       mode: amount.mode,
       // Ready if the user switches to typing the amount directly.
-      protein: _proteinText(amount.proteinGrams),
-      consumed: _gramsText(amount.consumedGrams),
-      proteinPerReference: _proteinText(amount.proteinPerReference),
-      reference: _gramsText(amount.referenceGrams),
+      protein: proteinText(amount.proteinGrams),
+      consumed: gramsText(amount.consumedGrams),
+      proteinPerReference: proteinText(amount.proteinPerReference),
+      reference: gramsText(amount.referenceGrams),
       unit: amount.unit,
     ),
   };
-
-  /// Text of a quantity of food, a whole number of grams.
-  static String _gramsText(double value) => value.round().toString();
-
-  /// Text of a protein amount, typed with one decimal at most: "10.5", "23".
-  static String _proteinText(double value) {
-    final tenths = (value * 10).round();
-    return tenths % 10 == 0 ? '${tenths ~/ 10}' : (tenths / 10).toString();
-  }
 
   void _update(EntryFormState Function(EntryFormState) change) {
     final current = state.value;
@@ -257,7 +250,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
   void setName(String value) => _update((s) {
     final named = s.edited(EntryFormField.name).copyWith(name: value);
     return s.picked && !_isKnownName(value)
-        ? named.copyWith(picked: false, fromCiqual: false)
+        ? named.copyWith(picked: false, fromCiqual: false, fromRecipe: false)
         : named;
   });
 
@@ -287,7 +280,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
   String? setPortionCount(int count) {
     final portion = state.value?.portionGrams;
     if (portion == null) return null;
-    final text = _gramsText(count.clamp(1, maxPortions) * portion);
+    final text = gramsText(count.clamp(1, maxPortions) * portion);
     setConsumed(text);
     return text;
   }
@@ -428,8 +421,8 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
           ? s
           : s.copyWith(
               mode: EntryMode.perQuantity,
-              proteinPerReference: _proteinText(protein),
-              reference: _gramsText(defaultReferenceGrams),
+              proteinPerReference: proteinText(protein),
+              reference: gramsText(defaultReferenceGrams),
               unit: facts.unit,
               fromCiqual: false,
               fromFoodFacts: {
@@ -514,7 +507,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
       protein: '',
       consumed: '',
       proteinPerReference: '',
-      reference: _gramsText(defaultReferenceGrams),
+      reference: gramsText(defaultReferenceGrams),
       unit: QuantityUnit.grams,
       clearBarcode: true,
       fromFoodFacts: const {},
@@ -524,6 +517,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
       clearPortion: true,
       fromCiqual: false,
       picked: false,
+      fromRecipe: false,
     ),
   );
 
@@ -534,9 +528,9 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
       name: food.name(languageCode),
       mode: EntryMode.perQuantity,
       protein: '',
-      proteinPerReference: _proteinText(food.proteinPer100),
-      reference: _gramsText(defaultReferenceGrams),
-      consumed: _gramsText(food.portionGrams),
+      proteinPerReference: proteinText(food.proteinPer100),
+      reference: gramsText(defaultReferenceGrams),
+      consumed: gramsText(food.portionGrams),
       unit: food.unit,
       clearBarcode: true,
       fromFoodFacts: const {},

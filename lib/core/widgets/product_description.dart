@@ -1,5 +1,6 @@
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/formatting.dart';
@@ -14,6 +15,17 @@ String describeProduct(
   bool withPortion = false,
 }) {
   final locale = l10n.localeName;
+  if (product.kind == ProductKind.recipe) {
+    // Its values are those of one part.
+    final parts = product.recipeParts ?? 1;
+    final protein = l10n.grams(
+      formatProtein(product.amount.proteinGrams, locale),
+    );
+    return [
+      if (parts > 1) l10n.recipePerPart(protein) else protein,
+      l10n.recipePartCount(parts),
+    ].join(' · ');
+  }
   return switch (product.amount) {
     DirectAmount(:final proteinGrams) => l10n.grams(
       formatProtein(proteinGrams, locale),

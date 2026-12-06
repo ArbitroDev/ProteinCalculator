@@ -54,6 +54,10 @@ class CommonFood {
 
 /// Common foods of [json], the content of [commonFoodsAsset]. Throws a
 /// [FormatException] when a field is missing or of another type.
+///
+/// A food weighed with its bones or shell keeps the code of the food without
+/// them, and tells in `edible` the share of it eaten: its protein is the one
+/// of the Ciqual table times this share.
 List<CommonFood> parseCommonFoods(String json) {
   final decoded = jsonDecode(json);
   if (decoded is! List) throw const FormatException('Not a list of foods');

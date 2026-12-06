@@ -6,6 +6,7 @@ import 'package:protein_calculator/core/database/database_file.dart';
 import 'package:protein_calculator/core/database/entries_dao.dart';
 import 'package:protein_calculator/core/database/hevy_dao.dart';
 import 'package:protein_calculator/core/database/products_dao.dart';
+import 'package:protein_calculator/core/database/recipes_dao.dart';
 import 'package:protein_calculator/core/database/scans_dao.dart';
 import 'package:protein_calculator/core/database/settings_dao.dart';
 import 'package:protein_calculator/core/database/tables.dart';
@@ -15,9 +16,11 @@ import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 
 part 'app_database.g.dart';
 
@@ -30,8 +33,17 @@ part 'app_database.g.dart';
     WatchRequests,
     ScannedProducts,
     HevySessions,
+    RecipeIngredients,
   ],
-  daos: [EntriesDao, ProductsDao, SettingsDao, WatchDao, ScansDao, HevyDao],
+  daos: [
+    EntriesDao,
+    ProductsDao,
+    SettingsDao,
+    WatchDao,
+    ScansDao,
+    HevyDao,
+    RecipesDao,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
@@ -57,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -149,6 +161,16 @@ class AppDatabase extends _$AppDatabase {
       from15To16: (m, schema) async {
         await m.addColumn(schema.entries, schema.entries.portionLabel);
         await m.addColumn(schema.entries, schema.entries.portionGrams);
+      },
+      from16To17: (m, schema) async {
+        await m.addColumn(schema.products, schema.products.kind);
+        await m.addColumn(schema.products, schema.products.recipeParts);
+        await m.addColumn(schema.products, schema.products.recipeCookedGrams);
+        await m.createTable(schema.recipeIngredients);
+        await m.addColumn(
+          schema.appSettings,
+          schema.appSettings.savedRecipesCollapsed,
+        );
       },
     ),
     beforeOpen: (details) async {

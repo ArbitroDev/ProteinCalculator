@@ -217,26 +217,34 @@ class ProductsDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
-  /// Deletes a product and returns it, so the deletion can be undone with
-  /// [restoreProduct]. Entries are not affected: they keep their own copy of
-  /// the values.
-  Future<Product?> deleteProduct(int id) {
+  /// Deletes a product, and the ingredients of a recipe, and returns them,
+  /// so the deletion can be undone with [restoreProduct]. Entries are not
+  /// affected: they keep their own copy of the values.
+  Future<(Product, List<RecipeIngredient>)?> deleteProduct(int id) {
     return transaction(() async {
       final product = await getProduct(id);
       if (product == null) return null;
+      final ingredients = await attachedDatabase.recipesDao.getIngredients(id);
+      await (delete(
+        attachedDatabase.recipeIngredients,
+      )..where((i) => i.recipeId.equals(id))).go();
       await (delete(products)..where((p) => p.id.equals(id))).go();
       // Its barcode makes a recent scan again, kept for now: the deletion
       // can be undone, with what Open Food Facts said of the product. The
       // recent scans show 20 at most, and the next scan saved deletes the
       // older ones.
-      return product;
+      return (product, ingredients);
     });
   }
 
-  /// Puts back a product removed by [deleteProduct], with the same id.
+  /// Puts back a product removed by [deleteProduct], with the same id, and
+  /// the [ingredients] of a recipe.
   ///
   /// Throws [DuplicateProductNameException] if its name was reused meanwhile.
-  Future<void> restoreProduct(Product product) {
+  Future<void> restoreProduct(
+    Product product, {
+    List<RecipeIngredient> ingredients = const [],
+  }) {
     return transaction(() async {
       if (await isNameTaken(product.name)) {
         throw DuplicateProductNameException(product.name);
@@ -254,6 +262,9 @@ class ProductsDao extends DatabaseAccessor<AppDatabase>
           barcode: barcodeTaken ? const Value(null) : Value(barcode),
         ),
       );
+      for (final ingredient in ingredients) {
+        await into(attachedDatabase.recipeIngredients).insert(ingredient);
+      }
       await attachedDatabase.refreshUses(product.nameKey);
     });
   }

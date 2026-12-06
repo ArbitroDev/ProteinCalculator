@@ -137,6 +137,7 @@ class EntryFormState {
     this.portionGrams,
     this.fromCiqual = false,
     this.picked = false,
+    this.fromRecipe = false,
   });
 
   final String name;
@@ -200,6 +201,9 @@ class EntryFormState {
   /// protein content is then shown as it is, and the name field offers to
   /// take it away.
   final bool picked;
+
+  /// Whether the values are those of one part of a recipe picked.
+  final bool fromRecipe;
 
   /// Portions in the quantity consumed, or null without a portion or a
   /// valid quantity. Not always whole: grams can be typed.
@@ -310,6 +314,7 @@ class EntryFormState {
     bool clearPortion = false,
     bool? fromCiqual,
     bool? picked,
+    bool? fromRecipe,
   }) => EntryFormState(
     name: name ?? this.name,
     mode: mode ?? this.mode,
@@ -333,6 +338,7 @@ class EntryFormState {
     portionGrams: clearPortion ? null : portionGrams ?? this.portionGrams,
     fromCiqual: fromCiqual ?? this.fromCiqual,
     picked: picked ?? this.picked,
+    fromRecipe: fromRecipe ?? this.fromRecipe,
   );
 
   /// Same state without the error of [field], once the user edits it.
@@ -344,4 +350,13 @@ class EntryFormState {
   EntryFormState edited(EntryFormField field) =>
       clearError(field)
           .copyWith(fromFoodFacts: {...fromFoodFacts}..remove(field));
+}
+
+/// Text of a quantity of food, as typed: a whole number of grams.
+String gramsText(double value) => value.round().toString();
+
+/// Text of a protein amount, as typed with one decimal at most: "10.5", "23".
+String proteinText(double value) {
+  final tenths = (value * 10).round();
+  return tenths % 10 == 0 ? '${tenths ~/ 10}' : (tenths / 10).toString();
 }

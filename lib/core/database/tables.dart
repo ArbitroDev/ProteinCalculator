@@ -4,8 +4,10 @@ import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 
 /// Protein entries. Each entry keeps a full copy of the values it was created
 /// with, so editing or deleting a product never changes the history.
@@ -109,6 +111,45 @@ class Products extends Table {
   /// Creatine doses in one portion: their grams are those of the dose in
   /// force when the product is added.
   IntColumn get creatineDoses => integer().withDefault(const Constant(0))();
+
+  /// A food, or a recipe made of [RecipeIngredients] whose values are those
+  /// of one of its [recipeParts]. The weight of the recipe is
+  /// [recipeCookedGrams] when the user weighed the dish, or else the sum of
+  /// its ingredients.
+  TextColumn get kind =>
+      textEnum<ProductKind>().withDefault(Constant(ProductKind.product.name))();
+  IntColumn get recipeParts => integer().nullable()();
+  RealColumn get recipeCookedGrams => real().nullable()();
+}
+
+/// Ingredients of the recipes, see [Products.kind]. Their values are copies,
+/// like those of the entries: a later change of a product never changes a
+/// recipe. Deleted with their recipe, see `ProductsDao.deleteProduct`.
+class RecipeIngredients extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recipeId => integer().references(Products, #id)();
+
+  /// Order of the ingredient in its recipe, from 0.
+  IntColumn get position => integer()();
+  TextColumn get source => textEnum<IngredientSource>()();
+  TextColumn get name => text()();
+  TextColumn get mode => textEnum<EntryMode>()();
+
+  /// Protein of one unit typed directly, taken [count] times.
+  RealColumn get proteinGrams => real().nullable()();
+  RealColumn get count => real().withDefault(const Constant(1))();
+  RealColumn get consumedGrams => real().nullable()();
+  RealColumn get proteinPerReference => real().nullable()();
+  RealColumn get referenceGrams => real().nullable()();
+  TextColumn get unit =>
+      textEnum<QuantityUnit>().withDefault(Constant(QuantityUnit.grams.name))();
+
+  /// Portion the quantity is counted in, as for the entries.
+  TextColumn get portionLabel => text().nullable()();
+  RealColumn get portionGrams => real().nullable()();
+
+  /// Whether the protein content is the Ciqual value of a common food.
+  BoolColumn get fromCiqual => boolean().withDefault(const Constant(false))();
 }
 
 /// What Open Food Facts said of the products scanned, by barcode, and when.
@@ -214,6 +255,10 @@ class AppSettings extends Table {
   BoolColumn get savedProductsCollapsed =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get recentScansCollapsed =>
+      boolean().withDefault(const Constant(false))();
+
+  /// Whether the products page folds its list of recipes.
+  BoolColumn get savedRecipesCollapsed =>
       boolean().withDefault(const Constant(false))();
 
   /// Whether the user read, before a first scan, what is sent to Open Food

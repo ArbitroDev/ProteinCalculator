@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:protein_calculator/core/daily_routines.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/products_dao.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/formatting.dart';
@@ -19,6 +22,7 @@ import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/notifications_off.dart';
 import 'package:protein_calculator/core/widgets/pill_tabs.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
+import 'package:protein_calculator/core/widgets/recipe_icon.dart';
 import 'package:protein_calculator/core/widgets/swipe_to_delete.dart';
 import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
@@ -43,10 +47,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
     final dao = ref.read(databaseProvider).productsDao;
     return deleteWithUndo(
       id: product.id,
+      // With the ingredients of a recipe, put back with it if the deletion
+      // is undone.
       delete: () => dao.deleteProduct(product.id),
       restore: (deleted) async {
         try {
-          await dao.restoreProduct(deleted);
+          await dao.restoreProduct(deleted.$1, ingredients: deleted.$2);
         } on DuplicateProductNameException {
           // A product with the same name was created meanwhile.
           messenger.showSnackBar(
@@ -94,60 +100,113 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
     final late =
         !unnotified && routines.isNotEmpty && notifications?.exact == false;
 
+    final colors = AppColors.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabProducts)),
-      floatingActionButton: FilledButton.icon(
-        onPressed: () => context.push(AppRoutes.newProduct),
-        style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-        icon: const Icon(LucideIcons.plus, size: 20),
-        label: Text(l10n.newProductTitle),
-      ),
       body: ContentWidth(
         child: products == null
             ? const SizedBox.shrink()
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            : Stack(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
-                    child: _SortChips(
-                      sort: sort,
-                      onChanged: (value) => _run(
-                        () => ref
-                            .read(databaseProvider)
-                            .settingsDao
-                            .setProductSort(value),
-                      ),
+                  Positioned.fill(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+                          child: _SortChips(
+                            sort: sort,
+                            onChanged: (value) => _run(
+                              () => ref
+                                  .read(databaseProvider)
+                                  .settingsDao
+                                  .setProductSort(value),
+                            ),
+                          ),
+                        ),
+                        if (unnotified || late)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+                            child: NotificationsOff(
+                              message: unnotified
+                                  ? l10n.notificationsOffBanner
+                                  : l10n.routinesMayBeLateBanner,
+                              late: late,
+                            ),
+                          ),
+                        Expanded(
+                          child: _buildList(
+                            [
+                              for (final product in products)
+                                if (!isDeleted(product.id)) product,
+                            ],
+                            [
+                              for (final scan in scans)
+                                if (!isDeleted(scan.barcode)) scan,
+                            ],
+                            sort,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  if (unnotified || late)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-                      child: NotificationsOff(
-                        message: unnotified
-                            ? l10n.notificationsOffBanner
-                            : l10n.routinesMayBeLateBanner,
-                        late: late,
-                      ),
-                    ),
-                  Expanded(
-                    child: _buildList(
-                      [
-                        for (final product in products)
-                          if (!isDeleted(product.id)) product,
-                      ],
-                      [
-                        for (final scan in scans)
-                          if (!isDeleted(scan.barcode)) scan,
-                      ],
-                      sort,
-                    ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _newButtons(l10n, colors),
                   ),
                 ],
               ),
       ),
     );
   }
+
+  /// The buttons creating a product or a recipe, over the bottom of the
+  /// list: the products passing behind them blur and fade progressively,
+  /// more and more towards the buttons.
+  Widget _newButtons(AppLocalizations l10n, AppColors colors) => Stack(
+    children: [
+      Positioned.fill(child: _ProgressiveBlur(color: colors.background)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          _ProgressiveBlur.fade + 6,
+          16,
+          8,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.newProduct),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+                icon: const Icon(LucideIcons.plus, size: 20),
+                label: Text(l10n.productButton),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.newRecipe),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  backgroundColor: colors.surface,
+                  foregroundColor: colors.text,
+                  side: BorderSide(color: colors.divider),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(recipeIcon, size: 20),
+                label: Text(l10n.recipeButton),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 
   Widget _buildList(
     List<Product> products,
@@ -165,31 +224,57 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
         ref.watch(recentScansCollapsedProvider).value ?? false;
     // Always on top, even with its list folded.
     final favorite = products.where((p) => p.isFavorite).firstOrNull;
+    final recipes = [
+      for (final product in products)
+        if (!product.isFavorite && product.kind == ProductKind.recipe) product,
+    ];
     final others = [
       for (final product in products)
-        if (!product.isFavorite) product,
+        if (!product.isFavorite && product.kind != ProductKind.recipe) product,
     ];
+    final recipesCollapsed =
+        ref.watch(savedRecipesCollapsedProvider).value ?? false;
 
-    Widget productTile(Product product) => _ProductTile(
-      product: product,
-      showUses: sort == ProductSort.mostUsed,
-      onDelete: () => _delete(product),
-      onToggleFavorite: () => _run(
-        () => ref
-            .read(databaseProvider)
-            .productsDao
-            .setFavorite(product.id, favorite: !product.isFavorite),
-      ),
-    );
+    Widget productTile(Product product, {bool showKind = false}) =>
+        _ProductTile(
+          product: product,
+          showKind: showKind,
+          showUses: sort == ProductSort.mostUsed,
+          onDelete: () => _delete(product),
+          onToggleFavorite: () => _run(
+            () => ref
+                .read(databaseProvider)
+                .productsDao
+                .setFavorite(product.id, favorite: !product.isFavorite),
+          ),
+        );
 
     return ListView(
-      // Room for the floating button over the last product.
-      padding: const EdgeInsets.fromLTRB(6, 0, 6, 88),
+      // Room for the buttons and their blur over the last product.
+      padding: const EdgeInsets.fromLTRB(
+        6,
+        0,
+        6,
+        _ProgressiveBlur.fade + 6 + 46 + 8 + 8,
+      ),
       children: [
-        if (favorite != null) productTile(favorite),
+        if (favorite != null) productTile(favorite, showKind: true),
+        if (recipes.isNotEmpty) ...[
+          _SectionHeader(
+            key: const ValueKey('recipes'),
+            icon: recipeIcon,
+            title: l10n.recipesSaved,
+            collapsed: recipesCollapsed,
+            onToggle: () => _run(
+              () => settings.setSavedRecipesCollapsed(!recipesCollapsed),
+            ),
+          ),
+          if (!recipesCollapsed) ...recipes.map(productTile),
+        ],
         if (others.isNotEmpty) ...[
           _SectionHeader(
             key: const ValueKey('saved'),
+            icon: LucideIcons.shoppingBasket,
             title: l10n.productsSaved,
             collapsed: savedCollapsed,
             onToggle: () =>
@@ -200,6 +285,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
         if (scans.isNotEmpty) ...[
           _SectionHeader(
             key: const ValueKey('scans'),
+            icon: LucideIcons.scanBarcode,
             title: l10n.productsRecentScans,
             collapsed: scansCollapsed,
             onToggle: () =>
@@ -218,11 +304,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     super.key,
+    required this.icon,
     required this.title,
     required this.collapsed,
     required this.onToggle,
   });
 
+  final IconData icon;
   final String title;
   final bool collapsed;
   final VoidCallback onToggle;
@@ -240,6 +328,8 @@ class _SectionHeader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
           child: Row(
             children: [
+              Icon(icon, size: 16, color: colors.textSecondary),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
@@ -301,14 +391,9 @@ class _ScanTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                SizedBox.square(
-                  dimension: 40,
-                  child: Icon(
-                    LucideIcons.scanBarcode,
-                    size: 20,
-                    color: colors.scan,
-                  ),
-                ),
+                // Aligned with the names of the products; the section
+                // tells these are scans.
+                const SizedBox(width: 40),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Column(
@@ -375,12 +460,17 @@ class _SortChips extends StatelessWidget {
 class _ProductTile extends StatelessWidget {
   const _ProductTile({
     required this.product,
+    required this.showKind,
     required this.showUses,
     required this.onDelete,
     required this.onToggleFavorite,
   });
 
   final Product product;
+
+  /// Whether to mark the product as a recipe or a product: its section
+  /// tells it, but not for the favorite shown above the sections.
+  final bool showKind;
   final bool showUses;
   final VoidCallback onDelete;
   final VoidCallback onToggleFavorite;
@@ -390,6 +480,7 @@ class _ProductTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final recipe = product.kind == ProductKind.recipe;
     final details = [
       describeProduct(l10n, product, withPortion: true),
       if (showUses) l10n.productUseCount(product.useCount),
@@ -402,10 +493,18 @@ class _ProductTile extends StatelessWidget {
         color: colors.background,
         // Screen readers tell what a long press does.
         child: Semantics(
-          onLongPressHint: l10n.productCopyHint,
+          onLongPressHint: recipe ? l10n.recipeCopyHint : l10n.productCopyHint,
           child: InkWell(
-            onTap: () => context.push(AppRoutes.editProduct(product.id)),
-            onLongPress: () => context.push(AppRoutes.copyProduct(product.id)),
+            onTap: () => context.push(
+              recipe
+                  ? AppRoutes.editRecipe(product.id)
+                  : AppRoutes.editProduct(product.id),
+            ),
+            onLongPress: () => context.push(
+              recipe
+                  ? AppRoutes.copyRecipe(product.id)
+                  : AppRoutes.copyProduct(product.id),
+            ),
             child: Container(
               padding: const EdgeInsets.fromLTRB(2, 8, 12, 8),
               decoration: BoxDecoration(
@@ -457,6 +556,22 @@ class _ProductTile extends StatelessWidget {
                           TextSpan(
                             children: [
                               for (final (index, part) in [
+                                if (showKind)
+                                  _mark(
+                                    Semantics(
+                                      label: recipe
+                                          ? l10n.savedRecipe
+                                          : l10n.productButton,
+                                      excludeSemantics: true,
+                                      child: Icon(
+                                        recipe
+                                            ? recipeIcon
+                                            : LucideIcons.shoppingBasket,
+                                        size: 14,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
                                 if (product.barcode != null)
                                   _mark(
                                     Semantics(
@@ -558,6 +673,62 @@ class _RoutineLabel extends StatelessWidget {
                   : l10n.productRoutineAutoAdd(time),
               style: Theme.of(context).textTheme.bodySmall!
                   .copyWith(color: color, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Blur and veil of [color] growing downwards: none at the top, light over
+/// the first [fade] pixels, then even under the rest. A blur fading in
+/// steps, as Flutter has no blur that varies within one filter.
+class _ProgressiveBlur extends StatelessWidget {
+  const _ProgressiveBlur({required this.color});
+
+  /// Height over which the blur and the veil grow.
+  static const fade = 24.0;
+  static const _steps = 4;
+  static const _sigma = 4.0;
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget blur(double sigma) => ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: const SizedBox.expand(),
+      ),
+    );
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              for (var step = 1; step <= _steps; step++)
+                SizedBox(
+                  height: fade / _steps,
+                  child: blur(_sigma * step / (_steps + 1)),
+                ),
+              Expanded(child: blur(_sigma)),
+            ],
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.45, 1],
+                  colors: [
+                    color.withValues(alpha: 0),
+                    color.withValues(alpha: 0.75),
+                    color.withValues(alpha: 0.85),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

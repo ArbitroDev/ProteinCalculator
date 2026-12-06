@@ -2866,6 +2866,399 @@ i1.GeneratedColumn<double> _column_51(String aliasedName) =>
       type: i1.DriftSqlType.double,
       $customConstraints: 'NULL',
     );
+
+final class Schema17 extends i0.VersionedSchema {
+  Schema17({required super.database}) : super(version: 17);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    entries,
+    products,
+    appSettings,
+    goalChanges,
+    watchRequests,
+    scannedProducts,
+    hevySessions,
+    recipeIngredients,
+    entriesDayKey,
+    entriesNameKey,
+    productsBarcode,
+  ];
+  late final Shape24 entries = Shape24(
+    source: i0.VersionedTable(
+      entityName: 'entries',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_20,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_19,
+        _column_27,
+        _column_31,
+        _column_42,
+        _column_43,
+        _column_50,
+        _column_51,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape25 products = Shape25(
+    source: i0.VersionedTable(
+      entityName: 'products',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_9,
+        _column_10,
+        _column_2,
+        _column_11,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_12,
+        _column_13,
+        _column_7,
+        _column_14,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_31,
+        _column_32,
+        _column_42,
+        _column_52,
+        _column_53,
+        _column_54,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape26 appSettings = Shape26(
+    source: i0.VersionedTable(
+      entityName: 'app_settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_26,
+        _column_24,
+        _column_18,
+        _column_30,
+        _column_33,
+        _column_34,
+        _column_55,
+        _column_41,
+        _column_44,
+        _column_43,
+        _column_45,
+        _column_49,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 goalChanges = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'goal_changes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(day_key)'],
+      columns: [_column_8, _column_25],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 watchRequests = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'watch_requests',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(id)'],
+      columns: [_column_28, _column_29],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 scannedProducts = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'scanned_products',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(barcode)'],
+      columns: [
+        _column_35,
+        _column_1,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_31,
+        _column_39,
+        _column_40,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape22 hevySessions = Shape22(
+    source: i0.VersionedTable(
+      entityName: 'hevy_sessions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_46, _column_47, _column_48, _column_8],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape27 recipeIngredients = Shape27(
+    source: i0.VersionedTable(
+      entityName: 'recipe_ingredients',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_56,
+        _column_57,
+        _column_58,
+        _column_9,
+        _column_2,
+        _column_11,
+        _column_59,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_31,
+        _column_50,
+        _column_51,
+        _column_60,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index entriesDayKey = i1.Index(
+    'entries_day_key',
+    'CREATE INDEX entries_day_key ON entries (day_key)',
+  );
+  final i1.Index entriesNameKey = i1.Index(
+    'entries_name_key',
+    'CREATE INDEX entries_name_key ON entries (name_key)',
+  );
+  final i1.Index productsBarcode = i1.Index(
+    'products_barcode',
+    'CREATE UNIQUE INDEX products_barcode ON products (barcode)',
+  );
+}
+
+class Shape25 extends i0.VersionedTable {
+  Shape25({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get nameKey =>
+      columnsByName['name_key']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get mode =>
+      columnsByName['mode']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get proteinGrams =>
+      columnsByName['protein_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get consumedGrams =>
+      columnsByName['consumed_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get proteinPerReference =>
+      columnsByName['protein_per_reference']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get referenceGrams =>
+      columnsByName['reference_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<int> get useCount =>
+      columnsByName['use_count']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastUsedAt =>
+      columnsByName['last_used_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get createdAt =>
+      columnsByName['created_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get isFavorite =>
+      columnsByName['is_favorite']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get routine =>
+      columnsByName['routine']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get routineMinutes =>
+      columnsByName['routine_minutes']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get routineCheckedAt =>
+      columnsByName['routine_checked_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get unit =>
+      columnsByName['unit']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get barcode =>
+      columnsByName['barcode']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get creatineDoses =>
+      columnsByName['creatine_doses']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get kind =>
+      columnsByName['kind']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get recipeParts =>
+      columnsByName['recipe_parts']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<double> get recipeCookedGrams =>
+      columnsByName['recipe_cooked_grams']! as i1.GeneratedColumn<double>;
+}
+
+i1.GeneratedColumn<String> _column_52(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'kind',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'product\'',
+      defaultValue: const i1.CustomExpression('\'product\''),
+    );
+i1.GeneratedColumn<int> _column_53(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'recipe_parts',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<double> _column_54(String aliasedName) =>
+    i1.GeneratedColumn<double>(
+      'recipe_cooked_grams',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.double,
+      $customConstraints: 'NULL',
+    );
+
+class Shape26 extends i0.VersionedTable {
+  Shape26({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<double> get dailyGoalGrams =>
+      columnsByName['daily_goal_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get productSort =>
+      columnsByName['product_sort']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get dayStartHour =>
+      columnsByName['day_start_hour']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get historyView =>
+      columnsByName['history_view']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get crashReports =>
+      columnsByName['crash_reports']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get slotReminders =>
+      columnsByName['slot_reminders']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get savedProductsCollapsed =>
+      columnsByName['saved_products_collapsed']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get recentScansCollapsed =>
+      columnsByName['recent_scans_collapsed']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get savedRecipesCollapsed =>
+      columnsByName['saved_recipes_collapsed']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get scanNoticeSeen =>
+      columnsByName['scan_notice_seen']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get creatineEnabled =>
+      columnsByName['creatine_enabled']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<double> get creatineDoseGrams =>
+      columnsByName['creatine_dose_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<int> get hevyImportedAt =>
+      columnsByName['hevy_imported_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get christmasTheme =>
+      columnsByName['christmas_theme']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_55(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'saved_recipes_collapsed',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints:
+          'NOT NULL DEFAULT 0 CHECK (saved_recipes_collapsed IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+
+class Shape27 extends i0.VersionedTable {
+  Shape27({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get recipeId =>
+      columnsByName['recipe_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get position =>
+      columnsByName['position']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get source =>
+      columnsByName['source']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get name =>
+      columnsByName['name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get mode =>
+      columnsByName['mode']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get proteinGrams =>
+      columnsByName['protein_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get count =>
+      columnsByName['count']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get consumedGrams =>
+      columnsByName['consumed_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get proteinPerReference =>
+      columnsByName['protein_per_reference']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<double> get referenceGrams =>
+      columnsByName['reference_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get unit =>
+      columnsByName['unit']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get portionLabel =>
+      columnsByName['portion_label']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get portionGrams =>
+      columnsByName['portion_grams']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<int> get fromCiqual =>
+      columnsByName['from_ciqual']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_56(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'recipe_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL REFERENCES products(id)',
+    );
+i1.GeneratedColumn<int> _column_57(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'position',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_58(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'source',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<double> _column_59(String aliasedName) =>
+    i1.GeneratedColumn<double>(
+      'count',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.double,
+      $customConstraints: 'NOT NULL DEFAULT 1.0',
+      defaultValue: const i1.CustomExpression('1.0'),
+    );
+i1.GeneratedColumn<int> _column_60(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'from_ciqual',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (from_ciqual IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
@@ -2882,6 +3275,7 @@ i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema14 schema) from13To14,
   required Future<void> Function(i1.Migrator m, Schema15 schema) from14To15,
   required Future<void> Function(i1.Migrator m, Schema16 schema) from15To16,
+  required Future<void> Function(i1.Migrator m, Schema17 schema) from16To17,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -2960,6 +3354,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from15To16(migrator, schema);
         return 16;
+      case 16:
+        final schema = Schema17(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from16To17(migrator, schema);
+        return 17;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -2982,6 +3381,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema14 schema) from13To14,
   required Future<void> Function(i1.Migrator m, Schema15 schema) from14To15,
   required Future<void> Function(i1.Migrator m, Schema16 schema) from15To16,
+  required Future<void> Function(i1.Migrator m, Schema17 schema) from16To17,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
@@ -2999,5 +3399,6 @@ i1.OnUpgrade stepByStep({
     from13To14: from13To14,
     from14To15: from14To15,
     from15To16: from15To16,
+    from16To17: from16To17,
   ),
 );

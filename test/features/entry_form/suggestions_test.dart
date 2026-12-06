@@ -139,4 +139,35 @@ void main() {
       isEmpty,
     );
   });
+
+  test('the ingredients of a recipe are never recipes', () async {
+    await db.recipesDao.saveRecipe(
+      name: 'Omelette',
+      parts: 1,
+      amount: const DirectAmount(20),
+      ingredients: const [],
+      now: DateTime(2026, 10, 1),
+    );
+    final all = await db.select(db.products).get();
+
+    expect(
+      matchSuggestions(
+        query: 'omel',
+        products: all,
+        foods: foods,
+        languageCode: 'fr',
+      ),
+      hasLength(1),
+    );
+    expect(
+      matchSuggestions(
+        query: 'omel',
+        products: all,
+        foods: foods,
+        languageCode: 'fr',
+        includeRecipes: false,
+      ),
+      isEmpty,
+    );
+  });
 }

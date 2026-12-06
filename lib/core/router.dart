@@ -9,6 +9,8 @@ import 'package:protein_calculator/features/menu/info_pages.dart';
 import 'package:protein_calculator/features/menu/menu_page.dart';
 import 'package:protein_calculator/features/onboarding/onboarding_page.dart';
 import 'package:protein_calculator/features/products/products_page.dart';
+import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
+import 'package:protein_calculator/features/recipes/recipe_page.dart';
 import 'package:protein_calculator/features/scan/scan_page.dart';
 import 'package:protein_calculator/features/stats/stats_page.dart';
 import 'package:protein_calculator/features/today/today_page.dart';
@@ -48,6 +50,16 @@ abstract final class AppRoutes {
   static String copyProduct(int productId) => '$newProduct?copyOf=$productId';
 
   static String editProduct(int productId) => '$products/$productId';
+
+  static const newRecipe = '/recipes/new';
+
+  /// A new recipe made from a copy of the recipe [recipeId].
+  static String copyRecipe(int recipeId) => '$newRecipe?copyOf=$recipeId';
+
+  /// A new recipe whose parts are added to the day, saved only if chosen.
+  static const newRecipeForDay = '$newRecipe?forDay=true';
+
+  static String editRecipe(int recipeId) => '/recipes/$recipeId';
 
   /// Camera reading a barcode, giving it back to the page that opened it.
   static const scan = '/scan';
@@ -156,6 +168,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             copyOf: int.tryParse(state.uri.queryParameters['copyOf'] ?? ''),
           ),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.newRecipe,
+        builder: (context, state) => RecipePage(
+          args: NewRecipeArgs(
+            copyOf: int.tryParse(state.uri.queryParameters['copyOf'] ?? ''),
+            forDay: state.uri.queryParameters['forDay'] == 'true',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/recipes/:id',
+        redirect: (context, state) =>
+            _id(state, 'id') == null ? AppRoutes.products : null,
+        builder: (context, state) =>
+            RecipePage(args: EditRecipeArgs(_id(state, 'id')!)),
       ),
       GoRoute(
         path: '/products/:id',

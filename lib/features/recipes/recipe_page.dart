@@ -1,0 +1,949 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:protein_calculator/core/domain/entry_mode.dart';
+import 'package:protein_calculator/core/domain/grams.dart';
+import 'package:protein_calculator/core/domain/product_name.dart';
+import 'package:protein_calculator/core/domain/protein_amount.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
+import 'package:protein_calculator/core/foods/common_foods.dart';
+import 'package:protein_calculator/core/formatting.dart';
+import 'package:protein_calculator/core/providers.dart';
+import 'package:protein_calculator/core/theme.dart';
+import 'package:protein_calculator/core/widgets/content_width.dart';
+import 'package:protein_calculator/core/widgets/locale_name.dart';
+import 'package:protein_calculator/core/widgets/product_description.dart';
+import 'package:protein_calculator/core/widgets/user_action.dart';
+import 'package:protein_calculator/features/entry_form/calculation_card.dart';
+import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
+import 'package:protein_calculator/features/entry_form/suggestions.dart';
+import 'package:protein_calculator/features/recipes/recipe_form_notifier.dart';
+import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
+import 'package:protein_calculator/l10n/app_localizations.dart';
+
+/// Creates or edits a recipe: its ingredients, each unfolded to set its
+/// quantity, its weight once cooked, and the parts it is cut in.
+class RecipePage extends ConsumerWidget {
+  const RecipePage({super.key, required this.args});
+
+  final RecipeFormArgs args;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final form = ref.watch(recipeFormProvider(args)).value;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(LucideIcons.x),
+          tooltip: l10n.close,
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          args is EditRecipeArgs ? l10n.editRecipeTitle : l10n.newRecipeTitle,
+        ),
+      ),
+      body: ContentWidth(
+        child: form == null
+            ? const SizedBox.shrink()
+            : _RecipeView(key: ValueKey(form.revision), args: args, form: form),
+      ),
+    );
+  }
+}
+
+class _RecipeView extends ConsumerStatefulWidget {
+  const _RecipeView({super.key, required this.args, required this.form});
+
+  final RecipeFormArgs args;
+
+  /// Values the text fields start with.
+  final RecipeFormState form;
+
+  @override
+  ConsumerState<_RecipeView> createState() => _RecipeViewState();
+}
+
+class _RecipeViewState extends ConsumerState<_RecipeView> {
+  late final _name = TextEditingController(text: widget.form.name);
+  late final _cooked = TextEditingController(text: widget.form.cookedGrams);
+  final _search = TextEditingController();
+  bool _saving = false;
+
+  RecipeFormNotifier get _notifier =>
+      ref.read(recipeFormProvider(widget.args).notifier);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _cooked.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _picked(VoidCallback add) {
+    add();
+    _search.clear();
+    setState(() {});
+    FocusScope.of(context).unfocus();
+  }
+
+  Future<void> _submit() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    FocusScope.of(context).unfocus();
+    setState(() => _saving = true);
+    final saved =
+        await runUserAction(messenger, l10n, _notifier.submit) ?? false;
+    if (!mounted) return;
+    if (saved) {
+      context.pop();
+    } else {
+      setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final locale = context.localeName;
+    final language = Localizations.localeOf(context).languageCode;
+    final form = ref.watch(recipeFormProvider(widget.args)).value!;
+    final totals = form.totals;
+    final forDay = switch (widget.args) {
+      NewRecipeArgs(:final forDay) => forDay,
+      EditRecipeArgs() => false,
+    };
+
+    final query = _search.text;
+    final suggestions = query.trim().isEmpty
+        ? const <Suggestion>[]
+        : matchSuggestions(
+            query: query,
+            products: ref.watch(productsProvider).value ?? const [],
+            foods: ref.watch(commonFoodsProvider).value ?? const [],
+            languageCode: language,
+            includeRecipes: false,
+          );
+    final exactMatch = suggestions.any(
+      (s) =>
+          productNameKey(switch (s) {
+            ProductSuggestion(:final product) => product.name,
+            FoodSuggestion(:final food) => food.name(language),
+          }) ==
+          productNameKey(query),
+    );
+
+    String? nameError() {
+      if (form.errors.contains(RecipeFormError.nameRequired)) {
+        return l10n.errorNameRequired;
+      }
+      if (form.errors.contains(RecipeFormError.nameTaken)) {
+        return l10n.errorNameTaken;
+      }
+      return null;
+    }
+
+    return SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+              children: [
+                _Label(l10n.formName),
+                TextField(
+                  controller: _name,
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(maxNameLength),
+                  ],
+                  onChanged: _notifier.setName,
+                  decoration: InputDecoration(
+                    hintText: l10n.recipeNameHint,
+                    errorText: nameError(),
+                  ),
+                ),
+                _Label(l10n.recipeIngredients),
+                for (final (index, ingredient) in form.ingredients.indexed)
+                  _IngredientTile(
+                    key: ValueKey(ingredient.id),
+                    ingredient: ingredient,
+                    expanded: form.expanded == index,
+                    invalid:
+                        form.expanded == index &&
+                        form.errors.contains(RecipeFormError.invalidIngredient),
+                    locale: locale,
+                    onToggle: () =>
+                        _notifier.expand(form.expanded == index ? null : index),
+                    onChange: (change) =>
+                        _notifier.updateIngredient(index, change),
+                    onCount: (count) => _notifier.setCount(index, count),
+                    onRemove: () => _notifier.removeIngredient(index),
+                  ),
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(maxNameLength),
+                  ],
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (value) {
+                    if (value.trim().isNotEmpty) {
+                      _picked(() => _notifier.addFree(value));
+                    }
+                  },
+                  decoration: InputDecoration(
+                    hintText: l10n.recipeAddIngredient,
+                    prefixIcon: Icon(
+                      LucideIcons.search,
+                      size: 20,
+                      color: colors.textSecondary,
+                    ),
+                    errorText:
+                        form.errors.contains(RecipeFormError.noIngredient)
+                        ? l10n.recipeNoIngredient
+                        : null,
+                  ),
+                ),
+                if (query.trim().isNotEmpty)
+                  _IngredientSuggestions(
+                    suggestions: suggestions,
+                    free: exactMatch ? null : query.trim(),
+                    locale: locale,
+                    onSelected: (suggestion) => _picked(
+                      () => switch (suggestion) {
+                        ProductSuggestion(:final product) =>
+                          _notifier.addProduct(product),
+                        FoodSuggestion(:final food) => _notifier.addFood(
+                          food,
+                          language,
+                        ),
+                      },
+                    ),
+                    onFree: (name) => _picked(() => _notifier.addFree(name)),
+                  ),
+                _Label(l10n.recipeCookedWeight),
+                GramsField(
+                  controller: _cooked,
+                  onChanged: _notifier.setCookedGrams,
+                  errorText: null,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 4),
+                  child: Text(
+                    l10n.recipeIngredientsWeight(
+                      l10n.grams(formatGrams(form.ingredientsWeight, locale)),
+                    ),
+                    style: textTheme.bodySmall,
+                  ),
+                ),
+                _Label(l10n.recipeParts),
+                _PartsCard(
+                  parts: form.parts,
+                  totals: totals,
+                  locale: locale,
+                  onParts: _notifier.setParts,
+                  accent: !forDay,
+                ),
+                if (forDay) ...[
+                  _Label(l10n.recipeEatenParts),
+                  _EatenCard(
+                    parts: form.eatenParts,
+                    totals: totals,
+                    locale: locale,
+                    onParts: _notifier.setEatenParts,
+                  ),
+                ],
+                if (form.errors.contains(RecipeFormError.invalidProtein))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, left: 4),
+                    child: Text(
+                      l10n.recipeInvalidProtein,
+                      style: textTheme.bodySmall!.copyWith(
+                        color: colors.accentText,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (forDay)
+                  SaveOption(
+                    value: form.keep,
+                    label: l10n.recipeKeep,
+                    // A recipe saved needs a name of its own.
+                    hint: form.nameTaken ? l10n.errorNameTaken : null,
+                    onChanged: form.nameTaken ? null : _notifier.setKeep,
+                  ),
+                FilledButton(
+                  onPressed: _saving ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: Text(forDay ? l10n.addEntry : l10n.recipeSave),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 6),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.bodyMedium!
+          .copyWith(color: AppColors.of(context).textSecondary),
+    ),
+  );
+}
+
+/// Icon of an ingredient from a saved product, as among the suggestions of
+/// the entry form; the others have none.
+IconData? _sourceIcon(IngredientSource source) => switch (source) {
+  IngredientSource.product => LucideIcons.shoppingBasket,
+  IngredientSource.food || IngredientSource.free => null,
+};
+
+/// An ingredient: folded, its name, quantity and protein; unfolded, the
+/// calculation of its quantity.
+class _IngredientTile extends StatelessWidget {
+  const _IngredientTile({
+    super.key,
+    required this.ingredient,
+    required this.expanded,
+    required this.invalid,
+    required this.locale,
+    required this.onToggle,
+    required this.onChange,
+    required this.onCount,
+    required this.onRemove,
+  });
+
+  final IngredientDraft ingredient;
+  final bool expanded;
+
+  /// Whether its values keep the recipe from being saved.
+  final bool invalid;
+  final String locale;
+  final VoidCallback onToggle;
+  final void Function(EntryFormState Function(EntryFormState)) onChange;
+  final ValueChanged<int> onCount;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final form = ingredient.form;
+    final values = ingredient.values;
+    final quantity = switch (values) {
+      IngredientValues(mode: EntryMode.perQuantity, :final consumedGrams?) =>
+        formatQuantity(l10n, consumedGrams, values.unit),
+      IngredientValues(mode: EntryMode.direct, :final proteinGrams?)
+          when ingredient.count != 1 =>
+        l10n.recipeDirectCount(
+          formatGrams(ingredient.count, locale),
+          _proteinText(l10n, proteinGrams, locale),
+        ),
+      _ => null,
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: colors.surfaceRaised,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 16,
+                    child: switch (_sourceIcon(ingredient.source)) {
+                      final icon? => Icon(
+                        icon,
+                        size: 16,
+                        color: colors.textSecondary,
+                      ),
+                      null => null,
+                    },
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: form.name.isEmpty
+                                ? l10n.recipeIngredientName
+                                : form.name,
+                          ),
+                          if (quantity != null)
+                            TextSpan(
+                              text: '  $quantity',
+                              style: textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyLarge,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    values == null
+                        ? '–'
+                        : _proteinText(l10n, values.protein, locale),
+                    style: textTheme.bodyLarge!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                    size: 18,
+                    color: colors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (expanded) ...[
+            Divider(
+              height: 1,
+              color: colors.textSecondary.withValues(alpha: 0.25),
+            ),
+            _IngredientEditor(
+              ingredient: ingredient,
+              invalid: invalid,
+              locale: locale,
+              onChange: onChange,
+              onCount: onCount,
+              onRemove: onRemove,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The values of an unfolded ingredient, typed like those of an entry.
+class _IngredientEditor extends StatefulWidget {
+  const _IngredientEditor({
+    required this.ingredient,
+    required this.invalid,
+    required this.locale,
+    required this.onChange,
+    required this.onCount,
+    required this.onRemove,
+  });
+
+  final IngredientDraft ingredient;
+  final bool invalid;
+  final String locale;
+  final void Function(EntryFormState Function(EntryFormState)) onChange;
+  final ValueChanged<int> onCount;
+  final VoidCallback onRemove;
+
+  @override
+  State<_IngredientEditor> createState() => _IngredientEditorState();
+}
+
+class _IngredientEditorState extends State<_IngredientEditor> {
+  late final EntryFormState _start = widget.ingredient.form;
+  late final _name = TextEditingController(text: _start.name);
+  late final _protein = TextEditingController(text: _start.protein);
+  late final _consumed = TextEditingController(text: _start.consumed);
+  late final _per = TextEditingController(text: _start.proteinPerReference);
+  late final _reference = TextEditingController(text: _start.reference);
+
+  @override
+  void dispose() {
+    for (final controller in [_name, _protein, _consumed, _per, _reference]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final ingredient = widget.ingredient;
+    final form = ingredient.form;
+    final free = ingredient.source == IngredientSource.free;
+
+    final Widget values;
+    if (form.mode == EntryMode.perQuantity) {
+      values = CalculationCard(
+        form: form,
+        locale: widget.locale,
+        consumed: _consumed,
+        per: _per,
+        reference: _reference,
+        compact: true,
+        totalLabel: l10n.formProteinLine,
+        onPortions: (count) {
+          final portion = form.portionGrams;
+          if (portion == null) return;
+          final text = gramsText(count * portion);
+          _consumed.text = text;
+          widget.onChange((f) => f.copyWith(consumed: text));
+        },
+        onConsumed: (value) => widget.onChange(
+          (f) => f.edited(EntryFormField.consumed).copyWith(consumed: value),
+        ),
+        onUnit: (unit) => widget.onChange((f) => f.copyWith(unit: unit)),
+        onPer: (value) => widget.onChange(
+          (f) => f
+              .edited(EntryFormField.proteinPerReference)
+              .copyWith(proteinPerReference: value),
+        ),
+        onReference: (value) => widget.onChange(
+          (f) => f.edited(EntryFormField.reference).copyWith(reference: value),
+        ),
+        error: (_) => null,
+        fill: (_) => null,
+      );
+    } else if (form.picked) {
+      // A product whose protein is typed per portion: so many portions.
+      final protein = parseGrams(form.protein) ?? 0;
+      values = Row(
+        children: [
+          PortionCounter(
+            count: ingredient.count,
+            locale: widget.locale,
+            onChanged: widget.onCount,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '×',
+            style: textTheme.bodyLarge!.copyWith(color: colors.textSecondary),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _proteinText(l10n, protein, widget.locale),
+              style: textTheme.bodyLarge,
+            ),
+          ),
+        ],
+      );
+    } else {
+      values = GramsField(
+        controller: _protein,
+        decimal: true,
+        onChanged: (value) => widget.onChange(
+          (f) => f.edited(EntryFormField.protein).copyWith(protein: value),
+        ),
+        errorText: null,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (free) ...[
+            TextField(
+              controller: _name,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(maxNameLength),
+              ],
+              onChanged: (value) =>
+                  widget.onChange((f) => f.copyWith(name: value)),
+              decoration: InputDecoration(hintText: l10n.recipeIngredientName),
+            ),
+            const SizedBox(height: 10),
+            OptionSelector(
+              values: EntryMode.values,
+              selected: form.mode,
+              label: (value) => switch (value) {
+                EntryMode.direct => l10n.modeDirect,
+                EntryMode.perQuantity => l10n.modePerQuantity,
+              },
+              onChanged: (mode) =>
+                  widget.onChange((f) => f.copyWith(mode: mode)),
+            ),
+            const SizedBox(height: 10),
+          ],
+          values,
+          if (widget.invalid)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                l10n.recipeInvalidIngredient,
+                style: textTheme.bodySmall!.copyWith(color: colors.accentText),
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: widget.onRemove,
+              icon: const Icon(LucideIcons.trash2, size: 18),
+              label: Text(l10n.recipeRemoveIngredient),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Suggestions for the ingredient typed: products, common foods, and the
+/// text itself as a food of the recipe only.
+class _IngredientSuggestions extends StatelessWidget {
+  const _IngredientSuggestions({
+    required this.suggestions,
+    required this.free,
+    required this.locale,
+    required this.onSelected,
+    required this.onFree,
+  });
+
+  final List<Suggestion> suggestions;
+
+  /// Name offered as a food of the recipe only, unless it is a suggestion.
+  final String? free;
+  final String locale;
+  final ValueChanged<Suggestion> onSelected;
+  final ValueChanged<String> onFree;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final language = Localizations.localeOf(context).languageCode;
+
+    Widget row({
+      IconData? icon,
+      required String name,
+      String? details,
+      required VoidCallback onTap,
+    }) => InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 16,
+              child: icon == null
+                  ? null
+                  : Icon(icon, size: 16, color: colors.textSecondary),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(name, style: textTheme.bodyLarge)),
+            if (details != null) Text(details, style: textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+
+    final free = this.free;
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      decoration: BoxDecoration(
+        color: colors.surfaceRaised,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final suggestion in suggestions)
+            switch (suggestion) {
+              ProductSuggestion(:final product) => row(
+                icon: LucideIcons.shoppingBasket,
+                name: product.name,
+                details: describeProduct(l10n, product),
+                onTap: () => onSelected(suggestion),
+              ),
+              FoodSuggestion(:final food) => row(
+                name: food.name(language),
+                details: l10n.formPerReference(
+                  _proteinText(l10n, food.proteinPer100, locale),
+                  formatQuantity(l10n, 100, food.unit),
+                ),
+                onTap: () => onSelected(suggestion),
+              ),
+            },
+          if (free != null)
+            row(
+              icon: LucideIcons.pencil,
+              name: l10n.recipeAddFree(free),
+              onTap: () => onFree(free),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Grams of protein, written so they are not taken for grams of food.
+String _proteinText(AppLocalizations l10n, double grams, String locale) =>
+    '${l10n.grams(formatProtein(grams, locale))} ${l10n.proteinUnit}';
+
+/// Result at the bottom of a card: on the accent when it is what the form
+/// adds, otherwise quiet. The grams of protein, large, are followed by their
+/// unit.
+class _Result extends StatelessWidget {
+  const _Result({
+    required this.label,
+    required this.detail,
+    required this.protein,
+    required this.locale,
+    required this.accent,
+  });
+
+  final String label;
+  final String? detail;
+  final double? protein;
+  final String locale;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final ink = accent ? colors.onAccent : colors.text;
+    final protein = this.protein;
+    final detail = this.detail;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(
+        color: accent ? colors.accent : colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: textTheme.bodyLarge!.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (detail != null)
+                  Text(
+                    detail,
+                    style: textTheme.bodySmall!.copyWith(
+                      color: ink.withValues(alpha: 0.75),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (protein == null)
+            Text('–', style: textTheme.displaySmall!.copyWith(color: ink))
+          else
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: l10n.grams(formatProtein(protein, locale))),
+                  TextSpan(
+                    text: ' ${l10n.proteinUnit}',
+                    style: textTheme.bodyLarge!.copyWith(
+                      color: ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              style: textTheme.displaySmall!.copyWith(color: ink),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Parts of the recipe, and the protein of one part: on the accent, unless
+/// the recipe is added to the day, whose parts eaten are what it adds.
+class _PartsCard extends StatelessWidget {
+  const _PartsCard({
+    required this.parts,
+    required this.totals,
+    required this.locale,
+    required this.onParts,
+    required this.accent,
+  });
+
+  final int parts;
+  final RecipeTotals? totals;
+  final String locale;
+  final ValueChanged<int> onParts;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final totals = this.totals;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceRaised,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Row(
+              children: [
+                PortionCounter(
+                  count: parts.toDouble(),
+                  locale: locale,
+                  onChanged: onParts,
+                  lessTooltip: l10n.lessPart,
+                  moreTooltip: l10n.morePart,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    // The parts share the weight of the dish; without one,
+                    // the count alone.
+                    totals == null || totals.weight <= 0
+                        ? l10n.recipePartCount(parts)
+                        : l10n.recipeTotalWeight(
+                            l10n.grams(formatGrams(totals.weight, locale)),
+                          ),
+                    style: textTheme.bodyMedium!.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _Result(
+            label: l10n.recipeProteinPerPart,
+            detail: totals != null && totals.partGrams > 0
+                ? l10n.recipePartWeight(
+                    l10n.grams(formatGrams(totals.partGrams, locale)),
+                  )
+                : null,
+            protein: totals?.partProtein,
+            locale: locale,
+            accent: accent,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Parts of a recipe added to the day, and their protein on the accent:
+/// what the form adds.
+class _EatenCard extends StatelessWidget {
+  const _EatenCard({
+    required this.parts,
+    required this.totals,
+    required this.locale,
+    required this.onParts,
+  });
+
+  final int parts;
+  final RecipeTotals? totals;
+  final String locale;
+  final ValueChanged<int> onParts;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final totals = this.totals;
+    final amount = totals == null ? null : recipeEntryAmount(totals, parts);
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceRaised,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Row(
+              children: [
+                PortionCounter(
+                  count: parts.toDouble(),
+                  locale: locale,
+                  onChanged: onParts,
+                  lessTooltip: l10n.lessPart,
+                  moreTooltip: l10n.morePart,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.recipePartCount(parts),
+                    style: textTheme.bodyMedium!.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _Result(
+            label: l10n.recipeEatenProtein,
+            detail: switch (amount) {
+              PerQuantityAmount(:final consumedGrams) => l10n.grams(
+                formatGrams(consumedGrams, locale),
+              ),
+              _ => null,
+            },
+            protein: amount?.proteinGrams,
+            locale: locale,
+            accent: true,
+          ),
+        ],
+      ),
+    );
+  }
+}

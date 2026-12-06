@@ -13,6 +13,7 @@ import 'generated/schema_v13.dart' as v13;
 import 'generated/schema_v14.dart' as v14;
 import 'generated/schema_v15.dart' as v15;
 import 'generated/schema_v16.dart' as v16;
+import 'generated/schema_v17.dart' as v17;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
@@ -642,7 +643,7 @@ void main() {
     );
   });
 
-  test('migration from v15, the version of 1.6.1, to v16 keeps the data, '
+  test('migration from v15, the version of 1.6.2, to v16 keeps the data, '
       'without portions', () async {
     await verifier.testWithDataIntegrity(
       oldVersion: 15,
@@ -677,6 +678,40 @@ void main() {
         expect(entry.consumedGrams, 200);
         expect(entry.portionLabel, equals(null));
         expect(entry.portionGrams, equals(null));
+      },
+    );
+  });
+
+  test('migration from v16 to v17 keeps the products, none a recipe', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 16,
+      newVersion: 17,
+      createOld: v16.DatabaseAtV16.new,
+      createNew: v17.DatabaseAtV17.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.products,
+          const v16.ProductsData(
+            id: 1,
+            name: 'Skyr',
+            nameKey: 'skyr',
+            mode: 'direct',
+            proteinGrams: 15,
+            useCount: 0,
+            createdAt: 1790000000,
+            isFavorite: 0,
+            routine: 'none',
+            unit: 'grams',
+            creatineDoses: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final product = await newDb.select(newDb.products).getSingle();
+        expect(product.kind, 'product');
+        expect(product.recipeParts, equals(null));
+        expect(await newDb.select(newDb.recipeIngredients).get(), isEmpty);
       },
     );
   });

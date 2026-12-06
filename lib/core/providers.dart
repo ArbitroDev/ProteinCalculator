@@ -250,6 +250,9 @@ final savedProductsCollapsedProvider = StreamProvider<bool>(
   (ref) =>
       ref.watch(databaseProvider).settingsDao.watchSavedProductsCollapsed(),
 );
+final savedRecipesCollapsedProvider = StreamProvider<bool>(
+  (ref) => ref.watch(databaseProvider).settingsDao.watchSavedRecipesCollapsed(),
+);
 final recentScansCollapsedProvider = StreamProvider<bool>(
   (ref) => ref.watch(databaseProvider).settingsDao.watchRecentScansCollapsed(),
 );

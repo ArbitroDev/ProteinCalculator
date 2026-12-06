@@ -122,7 +122,7 @@ void main() {
       'back with it, and shows 20 recent scans meanwhile', () async {
     final [id] = await fillScans(['99999997']);
 
-    final deleted = (await db.productsDao.deleteProduct(id))!;
+    final (deleted, _) = (await db.productsDao.deleteProduct(id))!;
     expect(await recent(), hasLength(ScansDao.recentCount));
     expect(await dao.getScan('99999997'), isNotNull);
 

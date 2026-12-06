@@ -119,11 +119,12 @@ void main() {
     test('delete returns the product and restore puts it back', () async {
       final id = await addProduct('Skyr');
 
-      final deleted = await dao.deleteProduct(id);
+      final (deleted, ingredients) = (await dao.deleteProduct(id))!;
+      expect(ingredients, isEmpty);
       expect(await dao.getProduct(id), isNull);
       expect(await dao.isNameTaken('Skyr'), isFalse);
 
-      await dao.restoreProduct(deleted!);
+      await dao.restoreProduct(deleted);
       expect(await dao.getProduct(id), deleted);
     });
 
@@ -319,7 +320,7 @@ void main() {
     test('puts back a deleted product without the barcode taken '
         'meanwhile', () async {
       final id = await addWithBarcode('Nutella', nutella);
-      final deleted = (await dao.deleteProduct(id))!;
+      final (deleted, _) = (await dao.deleteProduct(id))!;
       await addWithBarcode('Nutella pot', nutella);
 
       await dao.restoreProduct(deleted);
@@ -329,7 +330,7 @@ void main() {
 
     test('puts back a deleted product with its barcode', () async {
       final id = await addWithBarcode('Nutella', nutella);
-      final deleted = (await dao.deleteProduct(id))!;
+      final (deleted, _) = (await dao.deleteProduct(id))!;
 
       await dao.restoreProduct(deleted);
 

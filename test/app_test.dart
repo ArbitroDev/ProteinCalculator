@@ -67,12 +67,23 @@ void main() {
       await db.settingsDao.setDailyGoal(140);
       await pumpApp(tester, db);
 
-      const tabs = ['Today', 'Products', 'History', 'Statistics', 'Menu'];
+      const tabs = [
+        'Today',
+        'Recipes and products',
+        'History',
+        'Statistics',
+        'Menu',
+      ];
       final lefts = [
         for (final tab in tabs) tester.getCenter(find.byTooltip(tab)).dx,
       ];
       expect(lefts, [...lefts]..sort());
-      for (final tab in ['History', 'Products', 'Statistics', 'Menu']) {
+      for (final tab in [
+        'History',
+        'Recipes and products',
+        'Statistics',
+        'Menu',
+      ]) {
         await tester.tap(find.byTooltip(tab));
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, tab), findsOneWidget);
@@ -110,6 +121,8 @@ void main() {
       await pumpApp(tester, db);
 
       await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entry'));
       await tester.pumpAndSettle();
 
       expect(find.text('New entry'), findsOneWidget);
