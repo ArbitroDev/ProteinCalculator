@@ -14,6 +14,7 @@ import 'generated/schema_v14.dart' as v14;
 import 'generated/schema_v15.dart' as v15;
 import 'generated/schema_v16.dart' as v16;
 import 'generated/schema_v17.dart' as v17;
+import 'generated/schema_v18.dart' as v18;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
@@ -712,6 +713,43 @@ void main() {
         expect(product.kind, 'product');
         expect(product.recipeParts, equals(null));
         expect(await newDb.select(newDb.recipeIngredients).get(), isEmpty);
+      },
+    );
+  });
+
+  test('migration from v17 to v18 keeps the settings, no recap '
+      'done', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 17,
+      newVersion: 18,
+      createOld: v17.DatabaseAtV17.new,
+      createNew: v18.DatabaseAtV18.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.appSettings,
+          const v17.AppSettingsData(
+            id: 1,
+            dailyGoalGrams: 140,
+            productSort: 'mostUsed',
+            dayStartHour: 3,
+            historyView: 'list',
+            crashReports: 0,
+            slotReminders: 1,
+            savedProductsCollapsed: 0,
+            recentScansCollapsed: 0,
+            savedRecipesCollapsed: 1,
+            scanNoticeSeen: 1,
+            creatineEnabled: 0,
+            christmasTheme: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final settings = await newDb.select(newDb.appSettings).getSingle();
+        expect(settings.dailyGoalGrams, 140);
+        expect(settings.christmasTheme, 0);
+        expect(settings.monthRecapDone, equals(null));
       },
     );
   });

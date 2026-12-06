@@ -12,6 +12,7 @@ import 'package:protein_calculator/core/widgets/recipe_icon.dart';
 import 'package:protein_calculator/core/widgets/shaker_icon.dart';
 import 'package:protein_calculator/core/widgets/sliding_selector.dart';
 import 'package:protein_calculator/core/widgets/snow.dart';
+import 'package:protein_calculator/features/today/month_recap_banner.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 /// Tab bar scaffold shared by the five main tabs.
@@ -83,6 +84,20 @@ class HomeShell extends ConsumerWidget {
           const Positioned.fill(child: Snowfall()),
           const Positioned(left: 0, right: 0, bottom: 0, child: SnowBank()),
         ],
+        // At the start of a month, the recap of the one just ended, over
+        // the foot of every tab.
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Center(child: MonthRecapBanner()),
+            ),
+          ),
+        ),
       ],
     );
     return bar.vertical

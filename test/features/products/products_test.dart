@@ -43,6 +43,9 @@ void main() {
   });
 
   Future<void> openProducts(WidgetTester tester) async {
+    // The recap of September, offered on October 1, would cover the foot of
+    // the page.
+    await db.settingsDao.setMonthRecapDone(202609);
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Recipes and products'));
     await tester.pumpAndSettle();

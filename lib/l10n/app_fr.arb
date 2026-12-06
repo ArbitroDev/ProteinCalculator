@@ -1663,6 +1663,35 @@
   "@shareShowProducts": {
     "description": "Switch of the share sheet showing the names of the products on the day tile."
   },
+  "monthRecapTitle": "Ton récap de {month} est prêt",
+  "@monthRecapTitle": {
+    "description": "Card of Today, at the start of a month: the recap of the month just ended can be shared. The month is its name, lowercase in French.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthRecapGoalDays": "{count, plural, =0{Aucun jour à l’objectif sur {total}} =1{1 jour à l’objectif sur {total}} other{{count} jours à l’objectif sur {total}}}",
+  "@monthRecapGoalDays": {
+    "description": "Card of the recap of the month just ended: its days reaching their goal, out of the days counted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "monthRecapShare": "Partager",
+  "@monthRecapShare": {
+    "description": "Button of the card of the recap of the month: opens the share sheet of the month."
+  },
+  "monthRecapDismiss": "Masquer le récap",
+  "@monthRecapDismiss": {
+    "description": "Tooltip of the close button of the card of the recap of the month."
+  },
   "shareChoiceShaker": "Shaker",
   "@shareChoiceShaker": {
     "description": "Choice of the share sheet: the shaker of the day."
@@ -1675,6 +1704,7 @@
   "@shareChoiceStreak": {
     "description": "Choice of the share sheet: the current streak."
   },
+  "shareChoiceCalendar": "Calendrier",
   "shareChoiceLastDays": "7 jours",
   "@shareChoiceLastDays": {
     "description": "Choice of the share sheet: the last 7 days."

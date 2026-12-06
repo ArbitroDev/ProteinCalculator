@@ -205,6 +205,12 @@ final christmasThemeProvider = StreamProvider<bool>(
   (ref) => ref.watch(databaseProvider).settingsDao.watchChristmasTheme(),
 );
 
+/// Month whose recap Today no longer offers, see
+/// `AppSettings.monthRecapDone`.
+final monthRecapDoneProvider = StreamProvider<int?>(
+  (ref) => ref.watch(databaseProvider).settingsDao.watchMonthRecapDone(),
+);
+
 /// The Christmas theme setting as read before the first frame, see
 /// `startApp`; null when it was not.
 final initialChristmasThemeProvider = Provider<bool?>((ref) => null);

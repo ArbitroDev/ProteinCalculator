@@ -124,6 +124,14 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
   Future<void> setChristmasTheme(bool enabled) =>
       _write(AppSettingsCompanion(christmasTheme: Value(enabled)));
 
+  /// Month whose recap Today no longer offers, see
+  /// `AppSettings.monthRecapDone`.
+  Stream<int?> watchMonthRecapDone() =>
+      _row.watchSingle().map((settings) => settings.monthRecapDone);
+
+  Future<void> setMonthRecapDone(int monthKey) =>
+      _write(AppSettingsCompanion(monthRecapDone: Value(monthKey)));
+
   static CreatineSettings _creatine(AppSettingsRow settings) =>
       CreatineSettings(
         enabled: settings.creatineEnabled,

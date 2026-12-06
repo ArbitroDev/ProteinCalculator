@@ -282,6 +282,11 @@ class AppSettings extends Table {
   BoolColumn get christmasTheme =>
       boolean().withDefault(const Constant(true))();
 
+  /// Month whose recap Today no longer offers, shared or dismissed, as a
+  /// month key (202611 for November 2026), see `monthRecapToOffer`; null
+  /// until the first one. Specific to the phone: not in the backups.
+  IntColumn get monthRecapDone => integer().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }

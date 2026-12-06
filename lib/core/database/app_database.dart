@@ -69,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -170,6 +170,12 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(
           schema.appSettings,
           schema.appSettings.savedRecipesCollapsed,
+        );
+      },
+      from17To18: (m, schema) async {
+        await m.addColumn(
+          schema.appSettings,
+          schema.appSettings.monthRecapDone,
         );
       },
     ),
