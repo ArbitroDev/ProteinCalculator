@@ -4,7 +4,9 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
+import 'package:protein_calculator/core/database/recipes_dao.dart';
 import 'package:protein_calculator/core/database/settings_dao.dart';
+import 'package:protein_calculator/core/database/tables.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/barcode.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
@@ -13,10 +15,13 @@ import 'package:protein_calculator/core/domain/day_slot.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
+import 'package:protein_calculator/core/domain/portions.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 import 'package:protein_calculator/core/hevy/hevy_csv.dart';
 
 /// Identifies Protein Calculator backup files.
@@ -34,7 +39,11 @@ const backupFormat = 'protein-calculator';
 /// 8: entries and products hold their creatine doses, and the settings
 /// whether creatine is tracked and the grams of one dose.
 /// 9: the Hevy workouts imported, and when.
-const backupVersion = 9;
+/// 10: entries hold the portion they were counted in.
+/// 11: recipes, products made of ingredients.
+/// 12: entries made from a recipe hold its parts, weight once cooked, parts
+/// eaten and ingredients.
+const backupVersion = 12;
 
 /// Thrown when a file is not a valid Protein Calculator backup.
 class InvalidBackupException implements Exception {
@@ -61,7 +70,17 @@ class Backup {
     this.hevySessions = const [],
     this.hevyImportedAt,
     this.holdsHevy = true,
+    this.ingredients = const [],
+    this.entryIngredients = const [],
   });
+
+  /// Ingredients of the entries made from a recipe among the [entries];
+  /// none in backups made before entries kept them.
+  final List<EntryIngredientsCompanion> entryIngredients;
+
+  /// Ingredients of the recipes among the [products]; none in backups made
+  /// before recipes existed.
+  final List<RecipeIngredientsCompanion> ingredients;
 
   final List<EntriesCompanion> entries;
   final List<ProductsCompanion> products;
@@ -88,6 +107,23 @@ class Backup {
   final bool holdsHevy;
 }
 
+/// [i], an ingredient of a recipe or of an entry, in a backup.
+Map<String, Object?> _ingredientJson(IngredientRow i) => {
+  'position': i.position,
+  'source': i.source.name,
+  'name': i.name,
+  'mode': i.mode.name,
+  'proteinGrams': i.proteinGrams,
+  'count': i.count,
+  'consumedGrams': i.consumedGrams,
+  'proteinPerReference': i.proteinPerReference,
+  'referenceGrams': i.referenceGrams,
+  'unit': i.unit.name,
+  'portionLabel': i.portionLabel,
+  'portionGrams': i.portionGrams,
+  'fromCiqual': i.fromCiqual,
+};
+
 /// File name suggested for a backup made on [date].
 String backupFileName(DateTime date) =>
     'protein-calculator-${date.toIso8601String().substring(0, 10)}.json';
@@ -96,6 +132,8 @@ String backupFileName(DateTime date) =>
 Future<String> exportBackup(AppDatabase db, DateTime now) async {
   final entries = await db.select(db.entries).get();
   final products = await db.select(db.products).get();
+  final ingredients = await db.select(db.recipeIngredients).get();
+  final entryIngredients = await db.select(db.entryIngredients).get();
   final settings = await (db.select(
     db.appSettings,
   )..where((s) => s.id.equals(SettingsDao.rowId))).getSingle();
@@ -135,6 +173,17 @@ Future<String> exportBackup(AppDatabase db, DateTime now) async {
           'fromWatch': e.fromWatch,
           'creatineDoses': e.creatineDoses,
           'creatineDoseGrams': e.creatineDoseGrams,
+          'portionLabel': e.portionLabel,
+          'portionGrams': e.portionGrams,
+          if (e.recipeParts != null) ...{
+            'recipeParts': e.recipeParts,
+            'recipeCookedGrams': e.recipeCookedGrams,
+            'recipeEatenParts': e.recipeEatenParts,
+            'ingredients': [
+              for (final i in entryIngredients.where((i) => i.entryId == e.id))
+                _ingredientJson(i),
+            ],
+          },
         },
     ],
     'products': [
@@ -156,6 +205,14 @@ Future<String> exportBackup(AppDatabase db, DateTime now) async {
           'routineMinutes': p.routineMinutes,
           'barcode': p.barcode,
           'creatineDoses': p.creatineDoses,
+          'kind': p.kind.name,
+          'recipeParts': p.recipeParts,
+          'recipeCookedGrams': p.recipeCookedGrams,
+          if (p.kind == ProductKind.recipe)
+            'ingredients': [
+              for (final i in ingredients.where((i) => i.recipeId == p.id))
+                _ingredientJson(i),
+            ],
         },
     ],
     'hevySessions': [
@@ -194,6 +251,27 @@ Backup parseBackup(String text) {
     final products = [
       for (final p in json['products'] as List)
         _product(p as Map<String, dynamic>, version),
+    ];
+    // Absent from backups made before recipes existed.
+    final ingredients = [
+      if (version >= 11)
+        for (final p in (json['products'] as List).cast<Map<String, dynamic>>())
+          ..._ingredients(
+            p['ingredients'] as List?,
+            _id(p['id']),
+            recipe: p['kind'] == ProductKind.recipe.name,
+          ),
+    ];
+    // Absent from backups made before entries kept their recipe.
+    final entryIngredients = [
+      if (version >= 12)
+        for (final e in (json['entries'] as List).cast<Map<String, dynamic>>())
+          for (final i in _ingredients(
+            e['ingredients'] as List?,
+            _id(e['id']),
+            recipe: e['recipeParts'] != null,
+          ))
+            entryIngredientFrom(i, entryId: _id(e['id'])),
     ];
     if (!_unique(entries.map((e) => e.id.value))) {
       throw const InvalidBackupException('duplicate entry ids');
@@ -259,6 +337,8 @@ Backup parseBackup(String text) {
     return Backup(
       entries: entries,
       products: products,
+      ingredients: ingredients,
+      entryIngredients: entryIngredients,
       dailyGoal: dailyGoal,
       productSort: ProductSort.values.byName(settings['productSort'] as String),
       // Absent from backups made before the calendar existed.
@@ -294,7 +374,9 @@ Future<void> restoreBackup(
 }) async {
   final checkedAt = now ?? DateTime.now();
   await db.transaction(() async {
+    await db.delete(db.entryIngredients).go();
     await db.delete(db.entries).go();
+    await db.delete(db.recipeIngredients).go();
     await db.delete(db.products).go();
     await db.delete(db.goalChanges).go();
     if (backup.holdsHevy) await db.delete(db.hevySessions).go();
@@ -306,7 +388,9 @@ Future<void> restoreBackup(
             product.routine.value == DailyRoutine.none
                 ? product
                 : product.copyWith(routineCheckedAt: Value(checkedAt)),
-        ]);
+        ])
+        ..insertAll(db.recipeIngredients, backup.ingredients)
+        ..insertAll(db.entryIngredients, backup.entryIngredients);
     });
     final goal = backup.dailyGoal;
     if (backup.goalChanges.isNotEmpty) {
@@ -400,6 +484,30 @@ EntriesCompanion _entry(Map<String, dynamic> e, int version) {
     throw const InvalidBackupException('invalid entry name');
   }
   final createdAt = DateTime.parse(e['createdAt'] as String).toLocal();
+  // Absent from backups made before entries kept their portion.
+  final portionLabel = version < 10 ? null : e['portionLabel'] as String?;
+  final portionGrams = version < 10 ? null : _optionalDouble(e['portionGrams']);
+  if ((portionLabel != null && portionGrams == null) ||
+      (portionLabel != null && !isValidName(portionLabel)) ||
+      (portionGrams != null && !(portionGrams > 0))) {
+    throw const InvalidBackupException('invalid entry portion');
+  }
+  // Absent from backups made before entries kept their recipe.
+  final recipeParts = version < 12 ? null : e['recipeParts'] as int?;
+  final recipeCookedGrams = version < 12
+      ? null
+      : _optionalDouble(e['recipeCookedGrams']);
+  final recipeEatenParts = version < 12 ? null : e['recipeEatenParts'] as int?;
+  final validRecipe = recipeParts == null
+      ? recipeCookedGrams == null && recipeEatenParts == null
+      : recipeParts >= 1 &&
+            recipeParts <= maxPortions &&
+            (recipeCookedGrams == null || recipeCookedGrams > 0) &&
+            (recipeEatenParts == null
+                // A weight eaten is the quantity of the entry.
+                ? amount is PerQuantityAmount
+                : recipeEatenParts >= 1 && recipeEatenParts <= maxPortions);
+  if (!validRecipe) throw const InvalidBackupException('invalid entry recipe');
   return EntriesCompanion.insert(
     id: Value(_id(e['id'])),
     name: Value(name),
@@ -422,6 +530,11 @@ EntriesCompanion _entry(Map<String, dynamic> e, int version) {
     fromWatch: Value(version < 5 ? false : e['fromWatch'] as bool),
     creatineDoses: Value(doses),
     creatineDoseGrams: Value(doseGrams),
+    portionLabel: Value(portionLabel),
+    portionGrams: Value(portionGrams),
+    recipeParts: Value(recipeParts),
+    recipeCookedGrams: Value(recipeCookedGrams),
+    recipeEatenParts: Value(recipeEatenParts),
   );
 }
 
@@ -451,6 +564,19 @@ ProductsCompanion _product(Map<String, dynamic> p, int version) {
   if (barcode != null && !isNormalizedBarcode(barcode)) {
     throw const InvalidBackupException('invalid barcode');
   }
+  // Absent from backups made before recipes existed.
+  final kind = version < 11
+      ? ProductKind.product
+      : ProductKind.values.byName(p['kind'] as String);
+  final parts = version < 11 ? null : p['recipeParts'] as int?;
+  final cookedGrams = version < 11
+      ? null
+      : _optionalDouble(p['recipeCookedGrams']);
+  if ((kind == ProductKind.recipe) != (parts != null) ||
+      (parts != null && (parts < 1 || parts > maxPortions)) ||
+      (cookedGrams != null && !(cookedGrams > 0))) {
+    throw const InvalidBackupException('invalid recipe');
+  }
   return ProductsCompanion.insert(
     id: Value(_id(p['id'])),
     name: name,
@@ -472,6 +598,75 @@ ProductsCompanion _product(Map<String, dynamic> p, int version) {
     routineMinutes: Value(routineMinutes),
     barcode: Value(barcode),
     creatineDoses: Value(doses),
+    kind: Value(kind),
+    recipeParts: Value(parts),
+    recipeCookedGrams: Value(cookedGrams),
+  );
+}
+
+/// The ingredients [list] of the product or entry [ownerId]: at least one
+/// for a [recipe] or an entry made from one, none otherwise, in positions
+/// from 0 without gaps.
+List<RecipeIngredientsCompanion> _ingredients(
+  List<dynamic>? list,
+  int ownerId, {
+  required bool recipe,
+}) {
+  final ingredients = [
+    for (final i in list ?? const [])
+      _ingredient(i as Map<String, dynamic>, ownerId),
+  ];
+  final positions = {for (final i in ingredients) i.position.value};
+  final ordered =
+      positions.length == ingredients.length &&
+      positions.every(
+        (position) => position >= 0 && position < positions.length,
+      );
+  if (recipe == ingredients.isEmpty || !ordered) {
+    throw const InvalidBackupException('invalid recipe ingredients');
+  }
+  return ingredients;
+}
+
+/// An ingredient of the recipe [recipeId], checked like an entry.
+RecipeIngredientsCompanion _ingredient(Map<String, dynamic> i, int recipeId) {
+  final name = i['name'] as String;
+  if (!isValidName(name)) {
+    throw const InvalidBackupException('invalid ingredient name');
+  }
+  final count = (i['count'] as num).toDouble();
+  final amount = _amount(
+    i,
+    storesProtein: false,
+    creatineDoses: 0,
+    noProteinAllowed: true,
+  );
+  if (!(count > 0 && count <= maxPortions) ||
+      (amount is PerQuantityAmount && count != 1)) {
+    throw const InvalidBackupException('invalid ingredient count');
+  }
+  final columns = amountColumns(amount);
+  final portionLabel = i['portionLabel'] as String?;
+  final portionGrams = _optionalDouble(i['portionGrams']);
+  if ((portionLabel != null && !isValidName(portionLabel)) ||
+      (portionGrams != null && !(portionGrams > 0))) {
+    throw const InvalidBackupException('invalid ingredient portion');
+  }
+  return RecipeIngredientsCompanion.insert(
+    recipeId: recipeId,
+    position: i['position'] as int,
+    source: IngredientSource.values.byName(i['source'] as String),
+    name: name,
+    mode: columns.mode,
+    proteinGrams: Value(columns.directGrams),
+    count: Value(count),
+    consumedGrams: Value(columns.consumedGrams),
+    proteinPerReference: Value(columns.proteinPerReference),
+    referenceGrams: Value(columns.referenceGrams),
+    unit: Value(columns.unit),
+    portionLabel: Value(portionLabel),
+    portionGrams: Value(portionGrams),
+    fromCiqual: Value(i['fromCiqual'] as bool),
   );
 }
 
@@ -492,11 +687,14 @@ int _creatineDoses(Map<String, dynamic> json, int version) {
 /// not above the reference quantity, and nothing from the other mode.
 ///
 /// In "per quantity" mode, an entry also stores the protein it amounts to
-/// ([storesProtein]); it is computed again rather than read.
+/// ([storesProtein]); it is computed again rather than read. An ingredient
+/// of a recipe may have no protein per reference ([noProteinAllowed]), as
+/// oil or sugar.
 ProteinAmount _amount(
   Map<String, dynamic> json, {
   required bool storesProtein,
   required int creatineDoses,
+  bool noProteinAllowed = false,
 }) {
   final mode = EntryMode.values.byName(json['mode'] as String);
   final protein = _optionalDouble(json['proteinGrams']);
@@ -521,7 +719,11 @@ ProteinAmount _amount(
           consumed != null &&
           isValidFoodGrams(consumed) &&
           perReference != null &&
-          isValidEntryProtein(perReference, creatineDoses: creatineDoses) &&
+          ((noProteinAllowed && perReference == 0) ||
+              isValidEntryProtein(
+                perReference,
+                creatineDoses: creatineDoses,
+              )) &&
           reference != null &&
           isValidFoodGrams(reference) &&
           perReference <= reference) {

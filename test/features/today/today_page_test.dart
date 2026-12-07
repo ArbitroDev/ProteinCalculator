@@ -1,8 +1,12 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
+import 'package:protein_calculator/core/database/entries_dao.dart';
+import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 
 import '../../helpers.dart';
 
@@ -218,6 +222,44 @@ void main() {
 
     expect(find.text('25 g'), findsWidgets);
     expect(find.text('1 entry · 115 g left to shake'), findsOneWidget);
+    await disposeApp(tester, db);
+  });
+
+  testWidgets('an entry made from a recipe opens as a recipe', (tester) async {
+    await db.settingsDao.setMonthRecapDone(202609);
+    await db.entriesDao.insertEntry(
+      name: 'Gratin',
+      amount: const PerQuantityAmount(
+        consumedGrams: 250,
+        proteinPerReference: 25,
+        referenceGrams: 250,
+      ),
+      createdAt: DateTime(2026, 10, 1, 8),
+      portionGrams: 250,
+      recipe: const EntryRecipe(
+        parts: 4,
+        eatenParts: 1,
+        ingredients: [
+          EntryIngredientsCompanion(
+            position: Value(0),
+            source: Value(IngredientSource.free),
+            name: Value('Poulet'),
+            mode: Value(EntryMode.perQuantity),
+            consumedGrams: Value(1000),
+            proteinPerReference: Value(10),
+            referenceGrams: Value(100),
+          ),
+        ],
+      ),
+    );
+    await pumpApp(tester, db);
+
+    await tester.tap(find.text('Gratin'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit entry'), findsOneWidget);
+    expect(find.textContaining('Poulet', findRichText: true), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
     await disposeApp(tester, db);
   });
 }

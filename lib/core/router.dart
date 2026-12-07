@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/home_shell.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_page.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
@@ -9,6 +10,8 @@ import 'package:protein_calculator/features/menu/info_pages.dart';
 import 'package:protein_calculator/features/menu/menu_page.dart';
 import 'package:protein_calculator/features/onboarding/onboarding_page.dart';
 import 'package:protein_calculator/features/products/products_page.dart';
+import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
+import 'package:protein_calculator/features/recipes/recipe_page.dart';
 import 'package:protein_calculator/features/scan/scan_page.dart';
 import 'package:protein_calculator/features/stats/stats_page.dart';
 import 'package:protein_calculator/features/today/today_page.dart';
@@ -32,6 +35,14 @@ abstract final class AppRoutes {
 
   static String editEntry(int entryId) => '/entries/$entryId';
 
+  /// The entry [entryId], made from a recipe, edited as a recipe.
+  static String editRecipeEntry(int entryId) => '/entries/$entryId/recipe';
+
+  /// Where [entry] is edited: as a recipe when made from one.
+  static String openEntry(Entry entry) => entry.recipeParts != null
+      ? editRecipeEntry(entry.id)
+      : editEntry(entry.id);
+
   static String historyDay(int dayKey) => '$history/$dayKey';
 
   static const dataPrivacy = '$menu/data';
@@ -48,6 +59,16 @@ abstract final class AppRoutes {
   static String copyProduct(int productId) => '$newProduct?copyOf=$productId';
 
   static String editProduct(int productId) => '$products/$productId';
+
+  static const newRecipe = '/recipes/new';
+
+  /// A new recipe made from a copy of the recipe [recipeId].
+  static String copyRecipe(int recipeId) => '$newRecipe?copyOf=$recipeId';
+
+  /// A new recipe whose parts are added to the day, saved only if chosen.
+  static const newRecipeForDay = '$newRecipe?forDay=true';
+
+  static String editRecipe(int recipeId) => '/recipes/$recipeId';
 
   /// Camera reading a barcode, giving it back to the page that opened it.
   static const scan = '/scan';
@@ -158,6 +179,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.newRecipe,
+        builder: (context, state) => RecipePage(
+          args: NewRecipeArgs(
+            copyOf: int.tryParse(state.uri.queryParameters['copyOf'] ?? ''),
+            forDay: state.uri.queryParameters['forDay'] == 'true',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/recipes/:id',
+        redirect: (context, state) =>
+            _id(state, 'id') == null ? AppRoutes.products : null,
+        builder: (context, state) =>
+            RecipePage(args: EditRecipeArgs(_id(state, 'id')!)),
+      ),
+      GoRoute(
         path: '/products/:id',
         redirect: (context, state) =>
             _id(state, 'id') == null ? AppRoutes.products : null,
@@ -170,6 +207,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             _id(state, 'id') == null ? AppRoutes.today : null,
         builder: (context, state) =>
             EntryFormPage(args: EditEntryArgs(_id(state, 'id')!)),
+      ),
+      GoRoute(
+        path: '/entries/:id/recipe',
+        redirect: (context, state) =>
+            _id(state, 'id') == null ? AppRoutes.today : null,
+        builder: (context, state) =>
+            RecipePage(args: EditRecipeEntryArgs(_id(state, 'id')!)),
       ),
     ],
   );

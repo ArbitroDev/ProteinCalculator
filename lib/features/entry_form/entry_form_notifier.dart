@@ -1,11 +1,14 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
+import 'package:protein_calculator/core/database/entries_dao.dart';
 import 'package:protein_calculator/core/database/products_dao.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
+import 'package:protein_calculator/core/domain/portions.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
@@ -13,6 +16,7 @@ import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/food_facts/food_facts.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/food_facts/product_lookup.dart';
+import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
 
@@ -20,25 +24,6 @@ final entryFormProvider = AsyncNotifierProvider.autoDispose
     .family<EntryFormNotifier, EntryFormState, EntryFormArgs>(
       EntryFormNotifier.new,
     );
-
-/// Products whose name contains [query], best matches first: names starting
-/// with the query, then the most used.
-final productSuggestionsProvider = Provider.autoDispose
-    .family<List<Product>, String>((ref, query) {
-      final key = productNameKey(query);
-      if (key.isEmpty) return const [];
-      final products = ref.watch(productsProvider).value ?? const [];
-      final matches = products.where((p) => p.nameKey.contains(key)).toList()
-        ..sort((a, b) {
-          final prefix =
-              (a.nameKey.startsWith(key) ? 0 : 1) -
-              (b.nameKey.startsWith(key) ? 0 : 1);
-          if (prefix != 0) return prefix;
-          final uses = b.useCount.compareTo(a.useCount);
-          return uses != 0 ? uses : a.nameKey.compareTo(b.nameKey);
-        });
-      return matches.take(4).toList();
-    });
 
 /// What became of a barcode scanned in the form, for the page to tell.
 sealed class ScanOutcome {
@@ -122,7 +107,9 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
         if (productId == null) return blank;
         final product = await db.productsDao.getProduct(productId);
         if (product == null) return blank;
-        return _withNameStatus(_fromProduct(blank, product, routine: false));
+        return _withNameStatus(
+          _fromProduct(blank, product, routine: false).copyWith(picked: true),
+        );
       case NewProductArgs(:final copyOf):
         // From another product: its values, without its barcode, which no
         // two products share, nor its routine, which would run twice. Its
@@ -144,6 +131,9 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
               creatineDoseGrams: entry.creatineDoseGrams,
             ),
             entry.amount,
+          ).copyWith(
+            portionLabel: entry.portionLabel,
+            portionGrams: entry.portionGrams,
           ),
         );
       case EditProductArgs(:final productId):
@@ -154,25 +144,35 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
     }
   }
 
-  /// [base] filled with the name and the values of [product], and its
-  /// [routine] too: a new entry starting from a product does not take it.
+  /// [base] filled with the name and the values of [product], counted in
+  /// its usual portion, and its [routine] too: a new entry starting from a
+  /// product does not take it.
   EntryFormState _fromProduct(
     EntryFormState base,
     Product product, {
     bool routine = true,
-  }) => _withAmount(
-    base.copyWith(
-      name: product.name,
-      routine: routine ? product.routine : null,
-      routineMinutes: routine ? product.routineMinutes : null,
-      clearBarcode: true,
-      fromFoodFacts: const {},
-      errors: const {},
-      revision: base.revision + 1,
-      creatineDoses: product.creatineDoses,
-    ),
-    product.amount,
-  );
+  }) {
+    final amount = product.amount;
+    final form = _withAmount(
+      base.copyWith(
+        name: product.name,
+        routine: routine ? product.routine : null,
+        routineMinutes: routine ? product.routineMinutes : null,
+        clearBarcode: true,
+        fromFoodFacts: const {},
+        errors: const {},
+        revision: base.revision + 1,
+        creatineDoses: product.creatineDoses,
+        clearPortion: true,
+        fromCiqual: false,
+        fromRecipe: product.kind == ProductKind.recipe,
+      ),
+      amount,
+    );
+    return amount is PerQuantityAmount && amount.consumedGrams > 0
+        ? form.copyWith(portionGrams: amount.consumedGrams)
+        : form;
+  }
 
   /// [form] filled with what Open Food Facts said of [scan], showing which
   /// fields it filled in, and keeping its barcode for the product saved. A
@@ -186,9 +186,9 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
     return form.copyWith(
       name: name ?? form.name,
       mode: EntryMode.perQuantity,
-      proteinPerReference: hasProtein ? _proteinText(protein) : '',
-      reference: _gramsText(defaultReferenceGrams),
-      consumed: serving == null ? '' : _gramsText(serving),
+      proteinPerReference: hasProtein ? proteinText(protein) : '',
+      reference: gramsText(defaultReferenceGrams),
+      consumed: serving == null ? '' : gramsText(serving),
       unit: scan.unit,
       barcode: scan.barcode,
       fromFoodFacts: {
@@ -201,6 +201,8 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
       revision: form.revision + 1,
       // Open Food Facts tells nothing of creatine.
       creatineDoses: 0,
+      clearPortion: true,
+      fromCiqual: false,
     );
   }
 
@@ -211,31 +213,22 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
   ) => switch (amount) {
     DirectAmount(:final proteinGrams) => form.copyWith(
       mode: amount.mode,
-      protein: _proteinText(proteinGrams),
+      protein: proteinText(proteinGrams),
       consumed: '',
       proteinPerReference: '',
-      reference: _gramsText(defaultReferenceGrams),
+      reference: gramsText(defaultReferenceGrams),
       unit: QuantityUnit.grams,
     ),
     PerQuantityAmount() => form.copyWith(
       mode: amount.mode,
       // Ready if the user switches to typing the amount directly.
-      protein: _proteinText(amount.proteinGrams),
-      consumed: _gramsText(amount.consumedGrams),
-      proteinPerReference: _proteinText(amount.proteinPerReference),
-      reference: _gramsText(amount.referenceGrams),
+      protein: proteinText(amount.proteinGrams),
+      consumed: gramsText(amount.consumedGrams),
+      proteinPerReference: proteinText(amount.proteinPerReference),
+      reference: gramsText(amount.referenceGrams),
       unit: amount.unit,
     ),
   };
-
-  /// Text of a quantity of food, a whole number of grams.
-  static String _gramsText(double value) => value.round().toString();
-
-  /// Text of a protein amount, typed with one decimal at most: "10.5", "23".
-  static String _proteinText(double value) {
-    final tenths = (value * 10).round();
-    return tenths % 10 == 0 ? '${tenths ~/ 10}' : (tenths / 10).toString();
-  }
 
   void _update(EntryFormState Function(EntryFormState) change) {
     final current = state.value;
@@ -252,10 +245,46 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
     );
   }
 
-  void setName(String value) =>
-      _update((s) => s.edited(EntryFormField.name).copyWith(name: value));
+  /// Sets the name. Once it is no longer the name of a product nor of a
+  /// common food, the values picked can be edited again; only picking a
+  /// suggestion locks them back.
+  void setName(String value) => _update((s) {
+    final named = s.edited(EntryFormField.name).copyWith(name: value);
+    return s.picked && !_isKnownName(value)
+        ? named.copyWith(picked: false, fromCiqual: false, fromRecipe: false)
+        : named;
+  });
 
-  void setMode(EntryMode value) => _update((s) => s.copyWith(mode: value));
+  /// Whether [name] is the name of a product or of a common food, in
+  /// French or in English.
+  bool _isKnownName(String name) {
+    final key = productNameKey(name);
+    if (_takenNames.contains(key)) return true;
+    final foods = ref.read(commonFoodsProvider).value ?? const <CommonFood>[];
+    return foods.any(
+      (food) =>
+          productNameKey(food.nameFr) == key ||
+          productNameKey(food.nameEn) == key,
+    );
+  }
+
+  /// Typing the protein directly forgets the portion.
+  void setMode(EntryMode value) => _update(
+    (s) => value == EntryMode.direct
+        ? s.copyWith(mode: value, clearPortion: true, fromCiqual: false)
+        : s.copyWith(mode: value),
+  );
+
+  /// Sets the quantity consumed to [count] portions, from 1 to
+  /// [maxPortions], and returns its text for the field to show; null, and
+  /// ignored, without a portion.
+  String? setPortionCount(int count) {
+    final portion = state.value?.portionGrams;
+    if (portion == null) return null;
+    final text = gramsText(count.clamp(1, maxPortionsOf(portion)) * portion);
+    setConsumed(text);
+    return text;
+  }
 
   /// Sets the creatine doses, from 0 to [maxCreatineDoses]. A protein of
   /// zero, refused before, may now be right.
@@ -276,7 +305,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
   void setProteinPerReference(String value) => _update(
     (s) => s
         .edited(EntryFormField.proteinPerReference)
-        .copyWith(proteinPerReference: value),
+        .copyWith(proteinPerReference: value, fromCiqual: false),
   );
 
   /// The unit of both quantities: chosen by the user, they no longer show
@@ -294,7 +323,7 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
     (s) => s
         .edited(EntryFormField.reference)
         .clearError(EntryFormField.proteinPerReference)
-        .copyWith(reference: value),
+        .copyWith(reference: value, fromCiqual: false),
   );
 
   /// Gives the product the [barcode], or takes its barcode away when null.
@@ -342,7 +371,11 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
             : await db.productsDao.findByName(name);
         return ScanFilled(
           scan,
-          sameName: sameName?.barcode == null ? sameName : null,
+          // A recipe has no barcode: its values come from its ingredients.
+          sameName:
+              sameName?.barcode == null && sameName?.kind != ProductKind.recipe
+              ? sameName
+              : null,
           update: update,
         );
       case ProductNotFound(:final storeCode):
@@ -393,9 +426,10 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
           ? s
           : s.copyWith(
               mode: EntryMode.perQuantity,
-              proteinPerReference: _proteinText(protein),
-              reference: _gramsText(defaultReferenceGrams),
+              proteinPerReference: proteinText(protein),
+              reference: gramsText(defaultReferenceGrams),
               unit: facts.unit,
+              fromCiqual: false,
               fromFoodFacts: {
                 ...s.fromFoodFacts,
                 EntryFormField.proteinPerReference,
@@ -466,8 +500,54 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
 
   /// Fills the form with the values of a suggested product, which the entry
   /// never changes.
-  void applyProduct(Product product) =>
-      _update((s) => _fromProduct(s, product, routine: false));
+  void applyProduct(Product product) => _update(
+    (s) => _fromProduct(s, product, routine: false).copyWith(picked: true),
+  );
+
+  /// Takes away the suggestion picked: its name, its values and its portion,
+  /// for the user to type others.
+  void clearPick() => _update(
+    (s) => s.copyWith(
+      name: '',
+      protein: '',
+      consumed: '',
+      proteinPerReference: '',
+      reference: gramsText(defaultReferenceGrams),
+      unit: QuantityUnit.grams,
+      clearBarcode: true,
+      fromFoodFacts: const {},
+      errors: const {},
+      revision: s.revision + 1,
+      creatineDoses: 0,
+      clearPortion: true,
+      fromCiqual: false,
+      picked: false,
+      fromRecipe: false,
+    ),
+  );
+
+  /// Fills the form with one portion of a common food, named in
+  /// [languageCode]: its Ciqual protein per 100 g, and its typical portion.
+  void applyFood(CommonFood food, String languageCode) => _update(
+    (s) => s.copyWith(
+      name: food.name(languageCode),
+      mode: EntryMode.perQuantity,
+      protein: '',
+      proteinPerReference: proteinText(food.proteinPer100),
+      reference: gramsText(defaultReferenceGrams),
+      consumed: gramsText(food.portionGrams),
+      unit: food.unit,
+      clearBarcode: true,
+      fromFoodFacts: const {},
+      errors: const {},
+      revision: s.revision + 1,
+      creatineDoses: 0,
+      portionLabel: food.portion(languageCode),
+      portionGrams: food.portionGrams,
+      fromCiqual: true,
+      picked: true,
+    ),
+  );
 
   /// Validates and saves the form. Returns whether it was saved.
   Future<bool> submit() async {
@@ -531,6 +611,11 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
     final name = form.name.trim();
     // Valid once the form is validated.
     final amount = form.amount!;
+    // Kept with an entry counted in portions, so it reopens the same.
+    final portionGrams = form.portionGrams;
+    final portion = amount is PerQuantityAmount && portionGrams != null
+        ? (label: form.portionLabel, grams: portionGrams)
+        : null;
 
     Future<int> insertProduct() => db.productsDao.insertProduct(
       name: name,
@@ -568,6 +653,17 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
       );
     }
 
+    // The copy of the recipe saved with the entry, if it is made of parts
+    // or a weight of a recipe: protein locked, it still matches unless the
+    // name changed.
+    Future<EntryRecipe?> recipeOf() async {
+      if (name.isEmpty) return null;
+      final product = await db.productsDao.findByName(name);
+      return product == null
+          ? null
+          : db.recipesDao.entryRecipeOf(product, amount);
+    }
+
     switch (args) {
       case NewEntryArgs():
         await db.transaction(() async {
@@ -579,6 +675,9 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
             amount: amount,
             createdAt: form.time ?? now,
             creatineDoses: form.creatineDoses,
+            portionLabel: portion?.label,
+            portionGrams: portion?.grams,
+            recipe: await recipeOf(),
           );
         });
       case EditEntryArgs(:final entryId):
@@ -588,14 +687,30 @@ class EntryFormNotifier extends AsyncNotifier<EntryFormState> {
           // The new product goes first so this entry counts as one of its
           // uses.
           if (form.saveAsProduct) await setRoutine(await insertProduct(), null);
+          // The same food and amount keep the copy of the recipe, or its
+          // absence: an older entry is not caught up with a recipe, nor an
+          // entry with the recipe as it is now.
+          final unchanged =
+              entry.name == (name.isEmpty ? null : name) &&
+              entry.amount == amount;
+          final recipe = unchanged ? null : await recipeOf();
           await db.entriesDao.updateEntry(
             entry
                 .withAmount(amount)
                 .copyWith(
                   name: Value(name.isEmpty ? null : name),
                   creatineDoses: form.creatineDoses,
+                  portionLabel: Value(portion?.label),
+                  portionGrams: Value(portion?.grams),
                 ),
             createdAt: form.time,
+            recipe: unchanged
+                ? const KeepRecipe()
+                : recipe != null
+                ? ReplaceRecipe(recipe)
+                : entry.recipeParts != null
+                ? const ClearRecipe()
+                : const KeepRecipe(),
           );
         });
       case NewProductArgs():

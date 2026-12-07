@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
+import 'package:protein_calculator/core/domain/christmas.dart';
 import 'package:protein_calculator/core/domain/day_progress.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
 import 'package:protein_calculator/core/formatting.dart';
@@ -102,19 +103,21 @@ List<ShareChoice> dayShareChoices(
   return timelineFirst ? [timeline, shaker] : [shaker, timeline];
 }
 
-/// Tiles of the statistics shown: the current streak when long enough,
-/// the period, then its creatine and its Hevy workouts when it has some.
+/// Tiles of the statistics shown: the current streak when long enough and
+/// [withStreak], the period, then its creatine and its Hevy workouts when it
+/// has some.
 List<ShareChoice> statsShareChoices(
   BuildContext context,
   PeriodStats stats,
-  DateTime today,
-) {
+  DateTime today, {
+  bool withStreak = true,
+}) {
   final l10n = AppLocalizations.of(context);
   final streak = stats.protein.currentStreak ?? 0;
   final period = stats.period;
   final span = period.span;
   return [
-    if (streak >= shareMinStreak)
+    if (withStreak && streak >= shareMinStreak)
       ShareChoice(
         label: l10n.shareChoiceStreak,
         fileName: (_) => 'protein-streak-$streak',
@@ -146,13 +149,35 @@ List<ShareChoice> statsShareChoices(
   ];
 }
 
-/// Tiles of the history: a month of the calendar, which the sheet browses,
-/// and the last 7 days, the one of the [view] first.
-List<ShareChoice> historyShareChoices(
+/// Tiles of the recap of a month just ended, of [stats]: its statistics,
+/// its calendar, then its creatine and its Hevy workouts when it has some.
+List<ShareChoice> monthRecapShareChoices(
   WidgetRef ref,
   BuildContext context,
-  HistoryView view,
+  PeriodStats stats,
+  DateTime today,
 ) {
+  final [period, ...others] = statsShareChoices(
+    context,
+    stats,
+    today,
+    withStreak: false,
+  );
+  return [
+    period,
+    calendarMonthChoice(ref, context, month: stats.period.start),
+    ...others,
+  ];
+}
+
+/// The tile of a month of the calendar, each day colored as the calendar
+/// colors it: [month] alone, or else the current month, which the sheet
+/// browses back to the first month of the app.
+ShareChoice calendarMonthChoice(
+  WidgetRef ref,
+  BuildContext context, {
+  DateTime? month,
+}) {
   final l10n = AppLocalizations.of(context);
   final locale = context.localeName;
   final todayKey = ref.read(currentDayKeyProvider).value!;
@@ -160,13 +185,12 @@ List<ShareChoice> historyShareChoices(
   final days = ref.read(historyProvider).value ?? const [];
   final goals = ref.read(goalChangesProvider).value ?? const [];
   final current = ref.read(dailyGoalProvider).value;
-  double? goalOf(int dayKey) => goalOfDay(dayKey, goals, current);
   final grams = {for (final day in days) day.dayKey: day.proteinGrams};
   final today = dateOfDayKey(todayKey);
   final first = dateOfDayKey(firstKey);
-  DateTime monthAt(int offset) => DateTime(today.year, today.month + offset);
+  DateTime monthAt(int offset) =>
+      month ?? DateTime(today.year, today.month + offset);
   final firstWeekday = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-  final byKey = {for (final day in days) day.dayKey: day};
   final creatineDays = {
     for (final day in days)
       if (day.creatineDoses > 0) day.dayKey,
@@ -180,9 +204,14 @@ List<ShareChoice> historyShareChoices(
       CalendarMode.creatine,
     if (ref.read(hevyImportedAtProvider).value != null) CalendarMode.hevy,
   ];
+  // After the season, the December just ended is still shared dressed for
+  // Christmas if the theme is on.
+  final christmasMonth = (ref.read(christmasThemeProvider).value ?? false)
+      ? sharedChristmasMonth(todayKey)
+      : null;
 
-  final month = ShareChoice(
-    label: l10n.statsMonth,
+  return ShareChoice(
+    label: month == null ? l10n.statsMonth : l10n.shareChoiceCalendar,
     fileName: (options) {
       final month = monthAt(options.offset);
       return 'protein-calendar-${modes[options.variant].name}-'
@@ -196,24 +225,56 @@ List<ShareChoice> historyShareChoices(
           CalendarMode.hevy => shareHevyLabel,
         },
     ],
-    browse: (
-      name: (offset) => formatMonth(monthAt(offset), locale),
-      oldest: (first.year - today.year) * 12 + first.month - today.month,
-    ),
-    build: (options) => CalendarMonthTile(
-      data: MonthShare(
-        month: monthAt(options.offset),
-        grams: grams,
-        goalOf: goalOf,
-        todayKey: todayKey,
-        firstAppDayKey: firstKey,
-        firstWeekday: firstWeekday,
-        creatineDays: creatineDays,
-        hevyDays: hevyDays,
-        mode: modes[options.variant],
-      ),
-    ),
+    browse: month != null
+        ? null
+        : (
+            name: (offset) => formatMonth(monthAt(offset), locale),
+            oldest: (first.year - today.year) * 12 + first.month - today.month,
+          ),
+    build: (options) {
+      final month = monthAt(options.offset);
+      final tile = CalendarMonthTile(
+        data: MonthShare(
+          month: month,
+          grams: grams,
+          goalOf: (dayKey) => goalOfDay(dayKey, goals, current),
+          todayKey: todayKey,
+          firstAppDayKey: firstKey,
+          firstWeekday: firstWeekday,
+          creatineDays: creatineDays,
+          hevyDays: hevyDays,
+          mode: modes[options.variant],
+        ),
+      );
+      return month == christmasMonth
+          ? ShareTileChristmas(christmas: true, child: tile)
+          : tile;
+    },
   );
+}
+
+/// Tiles of the history: a month of the calendar, which the sheet browses,
+/// and the last 7 days, the one of the [view] first.
+List<ShareChoice> historyShareChoices(
+  WidgetRef ref,
+  BuildContext context,
+  HistoryView view,
+) {
+  final l10n = AppLocalizations.of(context);
+  final todayKey = ref.read(currentDayKeyProvider).value!;
+  final days = ref.read(historyProvider).value ?? const [];
+  final goals = ref.read(goalChangesProvider).value ?? const [];
+  final current = ref.read(dailyGoalProvider).value;
+  double? goalOf(int dayKey) => goalOfDay(dayKey, goals, current);
+  final today = dateOfDayKey(todayKey);
+  final byKey = {for (final day in days) day.dayKey: day};
+  final creatineDays = {
+    for (final day in days)
+      if (day.creatineDoses > 0) day.dayKey,
+  };
+  final hevyDays = ref.read(shownHevyDaysProvider);
+
+  final month = calendarMonthChoice(ref, context);
   final week = ShareChoice(
     label: l10n.shareChoiceLastDays,
     fileName: (_) => 'protein-week-$todayKey',

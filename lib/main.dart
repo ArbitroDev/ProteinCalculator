@@ -23,6 +23,7 @@ Stream<LicenseEntry> _bundledLicenses() async* {
     'Octicons (GitHub mark)': 'assets/licenses/LICENSE-Octicons.txt',
     'zxing-cpp': 'assets/licenses/LICENSE-zxing-cpp.txt',
     'libzint': 'assets/licenses/LICENSE-zint.txt',
+    'Anses – Table Ciqual': 'assets/licenses/LICENSE-Ciqual.txt',
   };
   for (final MapEntry(key: name, value: path) in licenses.entries) {
     yield LicenseEntryWithLineBreaks([name], await rootBundle.loadString(path));

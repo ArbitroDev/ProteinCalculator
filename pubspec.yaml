@@ -61,6 +61,8 @@ flutter:
     - assets/licenses/LICENSE-Octicons.txt
     - assets/licenses/LICENSE-zxing-cpp.txt
     - assets/licenses/LICENSE-zint.txt
+    - assets/licenses/LICENSE-Ciqual.txt
+    - assets/foods/common_foods.json
 
   fonts:
     - family: Saira Semi Condensed

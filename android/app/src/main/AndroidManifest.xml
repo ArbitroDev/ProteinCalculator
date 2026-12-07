@@ -61,6 +61,13 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Only for `flutter run`, which looks for the activity to start
+                 in this file and skips the aliases: removed from the app, whose
+                 launcher icons are the aliases below. -->
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
         </activity>
         <!-- Opens AppActivity from the icons of the launcher, see
              LauncherActivity: without anything to show, out of the recent

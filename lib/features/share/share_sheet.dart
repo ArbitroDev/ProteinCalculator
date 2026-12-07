@@ -97,25 +97,31 @@ class ShareChoice {
 }
 
 /// Opens the sheet previewing the tiles of [choices], the first one shown,
-/// and shares the one chosen as a 1080 px image.
-Future<void> showShareSheet(BuildContext context, List<ShareChoice> choices) =>
-    showModalBottomSheet<void>(
-      context: context,
-      // Over the tab bar.
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      // Its content keeps clear of the Android navigation bar, the sheet
-      // itself going under it.
-      builder: (context) =>
-          SafeArea(top: false, child: _ShareSheet(choices: choices)),
-    );
+/// and shares the one chosen as a 1080 px image, then calls [onShared].
+Future<void> showShareSheet(
+  BuildContext context,
+  List<ShareChoice> choices, {
+  VoidCallback? onShared,
+}) => showModalBottomSheet<void>(
+  context: context,
+  // Over the tab bar.
+  useRootNavigator: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  // Its content keeps clear of the Android navigation bar, the sheet
+  // itself going under it.
+  builder: (context) => SafeArea(
+    top: false,
+    child: _ShareSheet(choices: choices, onShared: onShared),
+  ),
+);
 
 class _ShareSheet extends ConsumerStatefulWidget {
-  const _ShareSheet({required this.choices});
+  const _ShareSheet({required this.choices, this.onShared});
 
   final List<ShareChoice> choices;
+  final VoidCallback? onShared;
 
   @override
   ConsumerState<_ShareSheet> createState() => _ShareSheetState();
@@ -147,6 +153,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
       await runUserAction(messenger, l10n, () async {
         final png = await captureTile(_tileKey);
         await share(png, '${_choice.fileName(_options)}.png', origin);
+        widget.onShared?.call();
       });
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -302,7 +309,8 @@ Future<Uint8List> captureTile(GlobalKey key) async {
 /// Dresses the tiles under it for Christmas, as the app is: red in place of
 /// the orange, see [shareTileColors], snow on the shakers, the baubles of the
 /// calendar. The share sheet puts it over the tiles while the Christmas
-/// theme is on.
+/// theme is on, and the month of December over its tile until January 1,
+/// see `sharedChristmasMonth`.
 class ShareTileChristmas extends InheritedWidget {
   const ShareTileChristmas({
     super.key,

@@ -12,7 +12,7 @@
   "@tabHistory": {
     "description": "Bottom navigation label of the history tab."
   },
-  "tabProducts": "Produits",
+  "tabProducts": "Préparations et produits",
   "@tabProducts": {
     "description": "Bottom navigation label of the products tab."
   },
@@ -372,9 +372,9 @@
       }
     }
   },
-  "suggestionsTitle": "Produits enregistrés",
+  "suggestionsTitle": "Suggestions",
   "@suggestionsTitle": {
-    "description": "Title of the product suggestions under the name field."
+    "description": "Title of the suggestions under the name field: saved products and common foods."
   },
   "saveAsProduct": "Enregistrer comme produit",
   "@saveAsProduct": {
@@ -1663,6 +1663,35 @@
   "@shareShowProducts": {
     "description": "Switch of the share sheet showing the names of the products on the day tile."
   },
+  "monthRecapTitle": "Ton récap de {month} est prêt",
+  "@monthRecapTitle": {
+    "description": "Card of Today, at the start of a month: the recap of the month just ended can be shared. The month is its name, lowercase in French.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthRecapGoalDays": "{count, plural, =0{Aucun jour à l’objectif sur {total}} =1{1 jour à l’objectif sur {total}} other{{count} jours à l’objectif sur {total}}}",
+  "@monthRecapGoalDays": {
+    "description": "Card of the recap of the month just ended: its days reaching their goal, out of the days counted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "monthRecapShare": "Partager",
+  "@monthRecapShare": {
+    "description": "Button of the card of the recap of the month: opens the share sheet of the month."
+  },
+  "monthRecapDismiss": "Masquer le récap",
+  "@monthRecapDismiss": {
+    "description": "Tooltip of the close button of the card of the recap of the month."
+  },
   "shareChoiceShaker": "Shaker",
   "@shareChoiceShaker": {
     "description": "Choice of the share sheet: the shaker of the day."
@@ -1675,6 +1704,7 @@
   "@shareChoiceStreak": {
     "description": "Choice of the share sheet: the current streak."
   },
+  "shareChoiceCalendar": "Calendrier",
   "shareChoiceLastDays": "7 jours",
   "@shareChoiceLastDays": {
     "description": "Choice of the share sheet: the last 7 days."
@@ -1869,6 +1899,58 @@
       }
     }
   },
+  "formCalculation": "Calcul",
+  "@formCalculation": {
+    "description": "Label of the card computing the protein of an entry from its quantity."
+  },
+  "formQuantity": "Quantité",
+  "@formQuantity": {
+    "description": "Line of the quantity consumed in the calculation card."
+  },
+  "formProteinLine": "Protéines",
+  "@formProteinLine": {
+    "description": "Line of the protein content, and of the protein of the entry, in the calculation card."
+  },
+  "formCiqual": "Ciqual",
+  "@formCiqual": {
+    "description": "Source of the protein content of a common food, the French Ciqual table: kept as is."
+  },
+  "formPerReference": "{protein} / {reference}",
+  "@formPerReference": {
+    "description": "Protein content for a reference quantity, both already formatted, as in '12.7 g / 100 g'.",
+    "placeholders": {
+      "protein": {
+        "type": "String"
+      },
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "lessPortion": "Une portion de moins",
+  "@lessPortion": {
+    "description": "Screen reader text of the minus button of the portion counter of the form."
+  },
+  "morePortion": "Une portion de plus",
+  "@morePortion": {
+    "description": "Screen reader text of the plus button of the portion counter of the form."
+  },
+  "savedProduct": "Produit enregistré",
+  "@savedProduct": {
+    "description": "Screen reader text of the basket marking a saved product among the suggestions."
+  },
+  "formProteinTotal": "Protéines totales",
+  "@formProteinTotal": {
+    "description": "Protein of the entry, at the bottom of the calculation card."
+  },
+  "formClearPick": "Retirer le produit choisi",
+  "@formClearPick": {
+    "description": "Tooltip of the cross in the name field taking away the suggestion picked and its values."
+  },
+  "formSavedSource": "Enregistré",
+  "@formSavedSource": {
+    "description": "Source of the protein content of a saved product picked, under the protein line of the calculation card, after the basket of the products."
+  },
   "menuChristmasTheme": "Thème de Noël",
   "@menuChristmasTheme": {
     "description": "Menu: switch of the Christmas theme, shown all year."
@@ -1902,5 +1984,211 @@
   "christmasDayShort": "Noël",
   "@christmasDayShort": {
     "description": "Today: the badge under the share button on Christmas day."
+  },
+  "recipePerPart": "{grams} par part",
+  "@recipePerPart": {
+    "description": "Protein of one part of a recipe, already formatted, as in '38 g per part'.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePartCount": "{count, plural, =1{1 part} other{{count} parts}}",
+  "@recipePartCount": {
+    "description": "Number of parts a recipe is cut in.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newRecipeTitle": "Nouvelle préparation",
+  "@newRecipeTitle": {
+    "description": "Title of the recipe screen for a new recipe, and of the button opening it."
+  },
+  "editRecipeTitle": "Modifier la préparation",
+  "@editRecipeTitle": {
+    "description": "Title of the recipe screen for a recipe edited."
+  },
+  "savedRecipe": "Préparation",
+  "@savedRecipe": {
+    "description": "Screen reader text of the pot marking a recipe among the products and suggestions."
+  },
+  "recipeCopyHint": "créer une préparation à partir de celle-ci",
+  "@recipeCopyHint": {
+    "description": "Screen reader hint of the long press on a recipe, which copies it."
+  },
+  "recipeOnePart": "1 part",
+  "@recipeOnePart": {
+    "description": "Portion of a recipe in the calculation card of an entry."
+  },
+  "formRecipeSource": "Préparation",
+  "@formRecipeSource": {
+    "description": "Source of the protein content of a recipe picked, under the protein line of the calculation card."
+  },
+  "recipeNameHint": "Gratin de poulet",
+  "@recipeNameHint": {
+    "description": "Hint of the name field of a recipe."
+  },
+  "recipeIngredients": "Ingrédients",
+  "@recipeIngredients": {
+    "description": "Label above the ingredients of a recipe."
+  },
+  "recipeAddIngredient": "Ajouter un ingrédient…",
+  "@recipeAddIngredient": {
+    "description": "Hint of the field searching an ingredient to add to a recipe."
+  },
+  "recipeAddFree": "Ajouter « {name} »",
+  "@recipeAddFree": {
+    "description": "Suggestion adding the text typed as an ingredient of the recipe only.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeIngredientName": "Nom de l'ingrédient",
+  "@recipeIngredientName": {
+    "description": "Hint of the name of an ingredient typed for the recipe only."
+  },
+  "recipeDirectCount": "{count} × {grams}",
+  "@recipeDirectCount": {
+    "description": "Units of an ingredient whose protein is typed per portion, as in '2 × 14 g'.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeRemoveIngredient": "Retirer",
+  "@recipeRemoveIngredient": {
+    "description": "Button taking an ingredient away from a recipe."
+  },
+  "recipeNoIngredient": "Ajoute au moins un ingrédient.",
+  "@recipeNoIngredient": {
+    "description": "Error when a recipe is saved without ingredients."
+  },
+  "recipeInvalidIngredient": "Complète les valeurs de cet ingrédient.",
+  "@recipeInvalidIngredient": {
+    "description": "Error on an ingredient whose values are missing or wrong."
+  },
+  "recipeInvalidProtein": "Une part doit apporter de 0,1 à 9 999,9 g de protéines.",
+  "@recipeInvalidProtein": {
+    "description": "Error when a part of a recipe, or the parts added to the day, has too little or too much protein."
+  },
+  "recipeDeleted": "Cette préparation a été supprimée entre-temps.",
+  "@recipeDeleted": {
+    "description": "Error when saving a recipe that was deleted while it was edited."
+  },
+  "recipeEntryDeleted": "Cette entrée a été supprimée entre-temps.",
+  "@recipeEntryDeleted": {
+    "description": "Error when saving an entry made from a recipe that was deleted while it was edited."
+  },
+  "recipeInvalidEatenGrams": "Indique un poids entier, de 1 à 9 999 g, qui apporte au moins 0,1 g de protéines.",
+  "@recipeInvalidEatenGrams": {
+    "description": "Error when the weight eaten of a recipe is not a valid weight."
+  },
+  "recipeCookedWeight": "Poids du plat cuit (facultatif)",
+  "@recipeCookedWeight": {
+    "description": "Label of the weight of the dish once cooked."
+  },
+  "recipeIngredientsWeight": "Somme des ingrédients : {weight}",
+  "@recipeIngredientsWeight": {
+    "description": "Help under the cooked weight: the weight taken when it is empty.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeParts": "Parts",
+  "@recipeParts": {
+    "description": "Label above the parts a recipe is cut in."
+  },
+  "recipeTotalWeight": "sur {weight} au total",
+  "@recipeTotalWeight": {
+    "description": "Weight of the whole recipe, next to the parts.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeProteinPerPart": "Protéines par part",
+  "@recipeProteinPerPart": {
+    "description": "Label of the protein of one part of a recipe, on the accent."
+  },
+  "recipePartWeight": "{weight} par part",
+  "@recipePartWeight": {
+    "description": "Weight of one part of a recipe.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSave": "Enregistrer la préparation",
+  "@recipeSave": {
+    "description": "Button saving a recipe."
+  },
+  "lessPart": "Une part de moins",
+  "@lessPart": {
+    "description": "Screen reader text of the minus button of the parts of a recipe."
+  },
+  "morePart": "Une part de plus",
+  "@morePart": {
+    "description": "Screen reader text of the plus button of the parts of a recipe."
+  },
+  "recipeButton": "Préparation",
+  "@recipeButton": {
+    "description": "Button of the products tab creating a new recipe."
+  },
+  "productButton": "Produit",
+  "@productButton": {
+    "description": "Button of the products tab creating a new product."
+  },
+  "formProteinPerPortion": "Protéines par portion",
+  "@formProteinPerPortion": {
+    "description": "Total of the calculation card in the form of a product: the protein of its usual portion."
+  },
+  "recipesSaved": "Mes préparations",
+  "@recipesSaved": {
+    "description": "Title of the list of saved recipes, which folds."
+  },
+  "recipeEatenParts": "Parts mangées",
+  "@recipeEatenParts": {
+    "description": "Label of the parts of a recipe added to the day."
+  },
+  "recipeEatenQuantity": "Quantité mangée",
+  "@recipeEatenQuantity": {
+    "description": "Label of the weight eaten of a recipe, when weighed rather than counted in parts."
+  },
+  "recipeEatenByWeight": "Indiquer un poids",
+  "@recipeEatenByWeight": {
+    "description": "Button to tell the weight eaten of a recipe rather than its parts."
+  },
+  "recipeEatenByParts": "Compter en parts",
+  "@recipeEatenByParts": {
+    "description": "Button to count the parts eaten of a recipe rather than its weight."
+  },
+  "recipeKeep": "Enregistrer dans mes préparations",
+  "@recipeKeep": {
+    "description": "Option saving a recipe added to the day among the recipes."
+  },
+  "addMenuEntry": "Entrée",
+  "@addMenuEntry": {
+    "description": "Choice of the add button opening the new entry form."
+  },
+  "proteinUnit": "prot.",
+  "@proteinUnit": {
+    "description": "Written after grams of protein, telling them from grams of food: 12 g prot."
+  },
+  "recipeEatenProtein": "Protéines ajoutées",
+  "@recipeEatenProtein": {
+    "description": "Protein of the parts of a recipe added to the day."
   }
 }

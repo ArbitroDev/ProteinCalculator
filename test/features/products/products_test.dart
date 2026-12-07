@@ -1,14 +1,18 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
+import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 import 'package:protein_calculator/core/food_facts/food_facts.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
+import 'package:protein_calculator/core/widgets/recipe_icon.dart';
 
 import '../../helpers.dart';
 
@@ -39,8 +43,11 @@ void main() {
   });
 
   Future<void> openProducts(WidgetTester tester) async {
+    // The recap of September, offered on October 1, would cover the foot of
+    // the page.
+    await db.settingsDao.setMonthRecapDone(202609);
     await pumpApp(tester, db);
-    await tester.tap(find.byTooltip('Products'));
+    await tester.tap(find.byTooltip('Recipes and products'));
     await tester.pumpAndSettle();
   }
 
@@ -313,6 +320,86 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text('Nutella'), findsOneWidget);
+      await disposeApp(tester, db);
+    });
+  });
+
+  group('recipes', () {
+    setUp(
+      () => db.recipesDao.saveRecipe(
+        name: 'Gratin',
+        parts: 4,
+        amount: const PerQuantityAmount(
+          consumedGrams: 245,
+          proteinPerReference: 38,
+          referenceGrams: 245,
+        ),
+        ingredients: [
+          RecipeIngredientsCompanion.insert(
+            recipeId: 0,
+            position: 0,
+            source: IngredientSource.free,
+            name: 'Poulet',
+            mode: EntryMode.perQuantity,
+            consumedGrams: const Value(500),
+            proteinPerReference: const Value(23),
+            referenceGrams: const Value(100),
+          ),
+        ],
+        now: DateTime(2026, 9, 1),
+      ),
+    );
+
+    testWidgets('show with the pot, their protein per part and parts', (
+      tester,
+    ) async {
+      await openProducts(tester);
+
+      expect(
+        find.textContaining('38 g per part · 4 parts', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.byIcon(recipeIcon), findsWidgets);
+      await disposeApp(tester, db);
+    });
+
+    testWidgets('open the recipe screen on tap', (tester) async {
+      await openProducts(tester);
+
+      await tester.tap(find.text('Gratin'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit recipe'), findsOneWidget);
+      expect(find.textContaining('Poulet', findRichText: true), findsOneWidget);
+      await disposeApp(tester, db);
+    });
+
+    testWidgets('a new recipe opens from its button', (tester) async {
+      await openProducts(tester);
+
+      await tester.tap(find.text('Recipe'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New recipe'), findsOneWidget);
+      await disposeApp(tester, db);
+    });
+
+    testWidgets('an entry from a recipe counts parts of the recipe', (
+      tester,
+    ) async {
+      await openProducts(tester);
+      final add = find.descendant(
+        of: find
+            .ancestor(of: find.text('Gratin'), matching: find.byType(InkWell))
+            .first,
+        matching: find.byTooltip('Add to the day'),
+      );
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 part'), findsOneWidget);
+      expect(find.text('Recipe'), findsOneWidget);
+      expect(find.text('38 g'), findsOneWidget);
       await disposeApp(tester, db);
     });
   });

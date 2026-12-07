@@ -11,12 +11,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/daily_routines.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/products_dao.dart';
-import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_name.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/protein_calc.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
@@ -24,14 +24,17 @@ import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
-import 'package:protein_calculator/core/widgets/grams_input_formatter.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/notifications_off.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
-import 'package:protein_calculator/core/widgets/sliding_selector.dart';
+import 'package:protein_calculator/core/widgets/recipe_icon.dart';
 import 'package:protein_calculator/core/widgets/user_action.dart';
+import 'package:protein_calculator/features/entry_form/calculation_card.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_notifier.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
+import 'package:protein_calculator/features/entry_form/entry_time.dart';
+import 'package:protein_calculator/features/entry_form/suggestions.dart';
+import 'package:protein_calculator/features/scan/scan_button.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 /// Form adding or editing an entry, or creating or editing a product.
@@ -62,7 +65,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
     final router = GoRouter.of(context);
     final products = ref.read(databaseProvider).productsDao;
     final language = Localizations.localeOf(context).languageCode;
-    if (!await _readScanNotice() || !mounted) return;
+    if (!await readScanNotice(context, ref) || !mounted) return;
     final barcode = await context.push<String>(AppRoutes.scan);
     if (barcode == null || !mounted) return;
 
@@ -153,35 +156,6 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
           FoodFactsProblem.failed => l10n.scanUnavailable,
         });
     }
-  }
-
-  /// Before the first scan, tells what is sent to Open Food Facts. Returns
-  /// whether the user goes on, which is not asked again.
-  Future<bool> _readScanNotice() async {
-    final settings = ref.read(databaseProvider).settingsDao;
-    if (await settings.getScanNoticeSeen()) return true;
-    if (!mounted) return false;
-    final l10n = AppLocalizations.of(context);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.scanBarcode),
-        content: Text(l10n.scanNotice),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.scanNoticeAccept),
-          ),
-        ],
-      ),
-    );
-    if (accepted != true) return false;
-    await settings.setScanNoticeSeen();
-    return true;
   }
 
   /// Gives [barcode] to [product], the user's product of the same name, in
@@ -456,8 +430,13 @@ class _FormViewState extends ConsumerState<_FormView> {
         form.creatineDoses > 0;
 
     final suggestions = args.isProduct || _hideSuggestions || !_nameActive
-        ? const <Product>[]
-        : ref.watch(productSuggestionsProvider(form.name));
+        ? const <Suggestion>[]
+        : ref.watch(
+            entrySuggestionsProvider((
+              query: form.name,
+              languageCode: Localizations.localeOf(context).languageCode,
+            )),
+          );
 
     return Listener(
       onPointerDown: (_) => _pointersDown++,
@@ -498,12 +477,19 @@ class _FormViewState extends ConsumerState<_FormView> {
                             hintText: l10n.formNameHint,
                             errorText: error(EntryFormField.name),
                             fillColor: fill(EntryFormField.name),
+                            suffixIcon: form.picked
+                                ? IconButton(
+                                    onPressed: _notifier.clearPick,
+                                    tooltip: l10n.formClearPick,
+                                    icon: const Icon(LucideIcons.x, size: 20),
+                                  )
+                                : null,
                           ),
                         ),
                       ),
                       if (_canScan) ...[
                         const SizedBox(width: 10),
-                        _ScanButton(
+                        ScanButton(
                           onPressed: widget.lookingUp ? null : _scan,
                           busy: widget.lookingUp,
                         ),
@@ -528,17 +514,25 @@ class _FormViewState extends ConsumerState<_FormView> {
                     const SizedBox.shrink()
                   else
                     _Suggestions(
-                      products: suggestions,
+                      suggestions: suggestions,
                       locale: locale,
-                      onSelected: (product) {
+                      onSelected: (suggestion) {
                         FocusScope.of(context).unfocus();
                         _dismissSuggestions();
-                        _notifier.applyProduct(product);
+                        switch (suggestion) {
+                          case ProductSuggestion(:final product):
+                            _notifier.applyProduct(product);
+                          case FoodSuggestion(:final food):
+                            _notifier.applyFood(
+                              food,
+                              Localizations.localeOf(context).languageCode,
+                            );
+                        }
                       },
                       onClose: _dismissSuggestions,
                     ),
                   const SizedBox(height: 14),
-                  _OptionSelector(
+                  OptionSelector(
                     values: EntryMode.values,
                     selected: form.mode,
                     label: (value) => switch (value) {
@@ -549,65 +543,41 @@ class _FormViewState extends ConsumerState<_FormView> {
                   ),
                   if (form.mode == EntryMode.direct) ...[
                     _Label(l10n.formProtein),
-                    _GramsField(
+                    GramsField(
                       controller: _protein,
                       decimal: true,
+                      // On the accent, like the total of the calculation
+                      // card.
+                      accent: true,
                       onChanged: _dismissing(_notifier.setProtein),
                       errorText: error(EntryFormField.protein),
                       fillColor: fill(EntryFormField.protein),
                     ),
                   ] else ...[
-                    _Label(
-                      args.isProduct ? l10n.formPortion : l10n.formConsumed,
+                    _Label(l10n.formCalculation),
+                    CalculationCard(
+                      form: form,
+                      locale: locale,
+                      consumed: _consumed,
+                      per: _per,
+                      reference: _reference,
+                      // A product defines its portion: no portions to count.
+                      showPortion: !args.isProduct,
+                      quantityLabel: args.isProduct ? l10n.formPortion : null,
+                      totalLabel: args.isProduct
+                          ? l10n.formProteinPerPortion
+                          : null,
+                      onPortions: _dismissing((count) {
+                        final text = _notifier.setPortionCount(count);
+                        if (text != null) _consumed.text = text;
+                      }),
+                      onConsumed: _dismissing(_notifier.setConsumed),
+                      onUnit: _dismissing(_notifier.setUnit),
+                      onPer: _dismissing(_notifier.setProteinPerReference),
+                      onReference: _dismissing(_notifier.setReference),
+                      error: error,
+                      fill: fill,
                     ),
-                    _GramsField(
-                      controller: _consumed,
-                      unit: form.unit,
-                      onUnitChanged: _dismissing(_notifier.setUnit),
-                      onChanged: _dismissing(_notifier.setConsumed),
-                      errorText: error(EntryFormField.consumed),
-                      fillColor: fill(EntryFormField.consumed),
-                    ),
-                    _Label(l10n.formProductProtein),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: _GramsField(
-                            controller: _per,
-                            decimal: true,
-                            onChanged: _dismissing(
-                              _notifier.setProteinPerReference,
-                            ),
-                            errorText: error(
-                              EntryFormField.proteinPerReference,
-                            ),
-                            fillColor: fill(EntryFormField.proteinPerReference),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 14, 10, 0),
-                          child: Text(
-                            l10n.formPer,
-                            style: Theme.of(context).textTheme.bodyLarge!
-                                .copyWith(
-                                  color: AppColors.of(context).textSecondary,
-                                ),
-                          ),
-                        ),
-                        Expanded(
-                          child: _GramsField(
-                            controller: _reference,
-                            unit: form.unit,
-                            onChanged: _dismissing(_notifier.setReference),
-                            errorText: error(EntryFormField.reference),
-                            fillColor: fill(EntryFormField.reference),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _Result(grams: form.amount?.proteinGrams, locale: locale),
                   ],
                   if (_creatineShown) ...[
                     _Label(l10n.creatine, icon: creatineIcon),
@@ -623,7 +593,7 @@ class _FormViewState extends ConsumerState<_FormView> {
                   ],
                   if (!args.isProduct) ...[
                     _Label(l10n.formWhen),
-                    _EntryTime(
+                    EntryTime(
                       time: form.time,
                       now: ref.read(clockProvider)(),
                       locale: locale,
@@ -636,7 +606,7 @@ class _FormViewState extends ConsumerState<_FormView> {
                   if (args.isProduct || form.saveAsProduct) ...[
                     const SizedBox(height: 8),
                     _Label(l10n.routineTitle),
-                    _OptionSelector(
+                    OptionSelector(
                       values: DailyRoutine.values,
                       selected: form.routine,
                       label: (value) => switch (value) {
@@ -686,7 +656,7 @@ class _FormViewState extends ConsumerState<_FormView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!args.isProduct)
-                    _SaveAsProduct(
+                    SaveOption(
                       value: form.saveAsProduct,
                       label: l10n.saveAsProduct,
                       // A new product needs a name of its own.
@@ -710,44 +680,6 @@ class _FormViewState extends ConsumerState<_FormView> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Opens the camera to scan the barcode of a product. Its green tells the
-/// values it fills in.
-class _ScanButton extends StatelessWidget {
-  const _ScanButton({required this.onPressed, required this.busy});
-
-  /// Null while [busy].
-  final VoidCallback? onPressed;
-
-  /// Whether the product of the barcode scanned is being looked up.
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: AppLocalizations.of(context).scanBarcode,
-      style: IconButton.styleFrom(
-        backgroundColor: colors.scanSurface,
-        foregroundColor: colors.scan,
-        disabledBackgroundColor: colors.scanSurface,
-        // As tall as the name field beside it.
-        fixedSize: const Size.square(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      icon: busy
-          ? SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: colors.scan,
-              ),
-            )
-          : const Icon(LucideIcons.scanBarcode),
     );
   }
 }
@@ -910,200 +842,6 @@ class _Label extends StatelessWidget {
   }
 }
 
-class _GramsField extends StatelessWidget {
-  const _GramsField({
-    required this.controller,
-    required this.onChanged,
-    required this.errorText,
-    this.decimal = false,
-    this.unit = QuantityUnit.grams,
-    this.onUnitChanged,
-    this.fillColor,
-  });
-
-  final TextEditingController controller;
-
-  /// Allows one decimal: protein amounts take one, quantities of food none.
-  final bool decimal;
-
-  /// Unit shown after the value: protein amounts are always in grams.
-  final QuantityUnit unit;
-
-  /// Lets the user pick the [unit] in a list, shown in place of its symbol.
-  final ValueChanged<QuantityUnit>? onUnitChanged;
-
-  /// Background of the field, the theme's if null.
-  final Color? fillColor;
-  final ValueChanged<String> onChanged;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    final onUnitChanged = this.onUnitChanged;
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-      inputFormatters: [GramsInputFormatter(maxDecimals: decimal ? 1 : 0)],
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        suffixText: onUnitChanged == null
-            ? quantityUnitSymbol(AppLocalizations.of(context), unit)
-            : null,
-        suffixIcon: onUnitChanged == null
-            ? null
-            : _UnitList(unit: unit, onChanged: onUnitChanged),
-        errorText: errorText,
-        errorMaxLines: 2,
-        fillColor: fillColor,
-      ),
-    );
-  }
-}
-
-/// List of the units of a quantity, at the end of its field.
-class _UnitList extends StatelessWidget {
-  const _UnitList({required this.unit, required this.onChanged});
-
-  final QuantityUnit unit;
-  final ValueChanged<QuantityUnit> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = AppColors.of(context);
-    return Semantics(
-      label: l10n.formUnit,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Sets the list apart from the value: only the unit opens it.
-          Container(
-            width: 1,
-            height: 24,
-            color: colors.textSecondary.withValues(alpha: 0.3),
-          ),
-          const SizedBox(width: 14),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 10),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<QuantityUnit>(
-                value: unit,
-                isDense: true,
-                borderRadius: BorderRadius.circular(10),
-                dropdownColor: colors.surfaceRaised,
-                icon: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 6),
-                  child: Icon(
-                    LucideIcons.chevronDown,
-                    size: 16,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                style: Theme.of(context).textTheme.bodyLarge,
-                items: [
-                  for (final value in QuantityUnit.values)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(quantityUnitSymbol(l10n, value)),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) onChanged(value);
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Options of equal width, the selected one on a sliding pill.
-class _OptionSelector<T> extends StatelessWidget {
-  const _OptionSelector({
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.onChanged,
-    this.disabled = const {},
-  });
-
-  final List<T> values;
-  final T selected;
-  final String Function(T value) label;
-  final ValueChanged<T> onChanged;
-
-  /// Options shown as unavailable, which still call [onChanged] when tapped.
-  final Set<T> disabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final style = Theme.of(context).textTheme.bodyMedium!;
-
-    Widget option(T value) {
-      final isSelected = value == selected;
-      final isDisabled = disabled.contains(value);
-      final color = isSelected
-          ? colors.onSelection
-          : colors.textSecondary.withValues(alpha: isDisabled ? 0.5 : 1);
-      return Semantics(
-        button: true,
-        selected: isSelected,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: () => onChanged(value),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (isDisabled) ...[
-                    Icon(LucideIcons.bellOff, size: 14, color: color),
-                    const SizedBox(width: 5),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label(value),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style.copyWith(
-                        color: color,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: SlidingSelector(
-        selectedIndex: values.indexOf(selected),
-        gap: 6,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-        children: [for (final value in values) option(value)],
-      ),
-    );
-  }
-}
-
 /// What the chosen routine does, and its time, tapped to change it.
 class _RoutineTime extends StatelessWidget {
   const _RoutineTime({
@@ -1160,118 +898,29 @@ class _RoutineTime extends StatelessWidget {
   }
 }
 
-/// Moment of an entry: now for a new one, until a day and a time are
-/// picked, to add afterwards what was forgotten.
-class _EntryTime extends StatelessWidget {
-  const _EntryTime({
-    required this.time,
-    required this.now,
-    required this.locale,
-    required this.canReset,
-    required this.errorText,
-    required this.onChanged,
-  });
-
-  final DateTime? time;
-  final DateTime now;
-  final String locale;
-
-  /// Whether a button sets the moment back to now.
-  final bool canReset;
-  final String? errorText;
-  final ValueChanged<DateTime?> onChanged;
-
-  Future<void> _pick(BuildContext context) async {
-    final current = time ?? now;
-    final initial = current.isAfter(now) ? now : current;
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(min(2000, initial.year)),
-      lastDate: now,
-    );
-    if (date == null || !context.mounted) return;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (picked == null) return;
-    onChanged(
-      DateTime(date.year, date.month, date.day, picked.hour, picked.minute),
-    );
-  }
-
-  String _label(AppLocalizations l10n) {
-    final time = this.time;
-    if (time == null) return l10n.formNow;
-    // App days, as the entry is counted: at 1 a.m., 11 p.m. the evening
-    // before is still today.
-    final today = dateOfDayKey(dayKeyOf(now));
-    final day = dateOfDayKey(dayKeyOf(time));
-    final dayText = day == today
-        ? l10n.formToday
-        : day == DateTime(today.year, today.month, today.day - 1)
-        ? l10n.formYesterday
-        : formatShortDate(day, locale);
-    return l10n.formDayAt(dayText, formatTime(time, locale));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final error = errorText;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => _pick(context),
-              icon: const Icon(LucideIcons.clock, size: 18),
-              label: Text(_label(l10n)),
-            ),
-            if (canReset && time != null) ...[
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: () => onChanged(null),
-                child: Text(l10n.formNow),
-              ),
-            ],
-          ],
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 12),
-            child: Text(
-              error,
-              style: Theme.of(context).textTheme.bodySmall!
-                  .copyWith(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _Suggestions extends StatelessWidget {
   const _Suggestions({
-    required this.products,
+    required this.suggestions,
     required this.locale,
     required this.onSelected,
     required this.onClose,
   });
 
-  final List<Product> products;
+  final List<Suggestion> suggestions;
   final String locale;
-  final ValueChanged<Product> onSelected;
+  final ValueChanged<Suggestion> onSelected;
   final VoidCallback onClose;
+
+  /// Size of the basket marking the products of the user; common foods
+  /// leave its room empty, so the names line up.
+  static const _markSize = 16.0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final language = Localizations.localeOf(context).languageCode;
 
     return Container(
       margin: const EdgeInsets.only(top: 4),
@@ -1305,9 +954,9 @@ class _Suggestions extends StatelessWidget {
               ],
             ),
           ),
-          for (final product in products)
+          for (final suggestion in suggestions)
             InkWell(
-              onTap: () => onSelected(product),
+              onTap: () => onSelected(suggestion),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -1315,139 +964,49 @@ class _Suggestions extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
+                    SizedBox(
+                      width: _markSize,
+                      child: switch (suggestion) {
+                        ProductSuggestion(:final product)
+                            when product.kind == ProductKind.recipe =>
+                          Icon(
+                            recipeIcon,
+                            size: _markSize,
+                            color: colors.textSecondary,
+                            semanticLabel: l10n.savedRecipe,
+                          ),
+                        ProductSuggestion() => Icon(
+                          LucideIcons.shoppingBasket,
+                          size: _markSize,
+                          color: colors.textSecondary,
+                          semanticLabel: l10n.savedProduct,
+                        ),
+                        FoodSuggestion() => null,
+                      },
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(product.name, style: textTheme.bodyLarge),
+                      child: Text(switch (suggestion) {
+                        ProductSuggestion(:final product) => product.name,
+                        FoodSuggestion(:final food) => food.name(language),
+                      }, style: textTheme.bodyLarge),
                     ),
-                    Text(
-                      describeProduct(l10n, product),
-                      style: textTheme.bodySmall,
-                    ),
+                    Text(switch (suggestion) {
+                      ProductSuggestion(:final product) => describeProduct(
+                        l10n,
+                        product,
+                      ),
+                      FoodSuggestion(:final food) => l10n.formPerReference(
+                        l10n.grams(formatProtein(food.proteinPer100, locale)),
+                        '${formatGrams(defaultReferenceGrams, locale)} '
+                        '${quantityUnitSymbol(l10n, food.unit)}',
+                      ),
+                    }, style: textTheme.bodySmall),
                   ],
                 ),
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _Result extends StatelessWidget {
-  const _Result({required this.grams, required this.locale});
-
-  final double? grams;
-  final String locale;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final value = grams;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          value == null ? '–' : l10n.grams(formatProtein(value, locale)),
-          style: textTheme.displaySmall!.copyWith(color: colors.accentText),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          l10n.formResult,
-          style: textTheme.bodyLarge!.copyWith(color: colors.textSecondary),
-        ),
-      ],
-    );
-  }
-}
-
-class _SaveAsProduct extends StatelessWidget {
-  const _SaveAsProduct({
-    required this.value,
-    required this.label,
-    required this.hint,
-    required this.onChanged,
-  });
-
-  final bool value;
-  final String label;
-
-  /// Why the option is not available, under its label.
-  final String? hint;
-
-  /// Null while the option is not available.
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final onChanged = this.onChanged;
-    final enabled = onChanged != null;
-    final labelStyle = textTheme.bodyLarge!.copyWith(
-      color: enabled ? null : colors.textSecondary,
-    );
-    // Height of the line of the label, so the box can be centered on it
-    // whatever the text size chosen on the phone.
-    final line = TextPainter(
-      text: TextSpan(text: label, style: labelStyle),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final lineHeight = line.height;
-    line.dispose();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: enabled ? () => onChanged(!value) : null,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The box itself sits on the left edge of the button below:
-              // its larger tap area overflows, the whole row being tappable.
-              SizedBox(
-                width: 18,
-                height: lineHeight,
-                child: Center(
-                  child: SizedBox.square(
-                    dimension: 18,
-                    child: OverflowBox(
-                      maxWidth: 40,
-                      maxHeight: 40,
-                      child: Checkbox(
-                        value: value,
-                        onChanged: enabled
-                            ? (checked) => onChanged(checked ?? false)
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: labelStyle),
-                    if (hint case final hint?)
-                      Text(
-                        hint,
-                        style: textTheme.bodySmall!.copyWith(fontSize: 11),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

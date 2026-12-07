@@ -4,8 +4,10 @@ import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
+import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 
 /// Protein entries. Each entry keeps a full copy of the values it was created
 /// with, so editing or deleting a product never changes the history.
@@ -50,6 +52,24 @@ class Entries extends Table {
   /// changes the history.
   IntColumn get creatineDoses => integer().withDefault(const Constant(0))();
   RealColumn get creatineDoseGrams => real().nullable()();
+
+  /// Portion the quantity was counted in, copied when the entry is saved so
+  /// it reopens the same: its name, null for the usual portion of a
+  /// product, and its grams (or milliliters, see [unit]), null without one.
+  TextColumn get portionLabel => text().nullable()();
+  RealColumn get portionGrams => real().nullable()();
+
+  /// Copy of the recipe the entry was made from, so it can be edited as a
+  /// recipe without changing the recipe saved: its parts and weight once
+  /// cooked, as on the recipe, with its ingredients in [EntryIngredients].
+  /// The entry is made from a recipe if and only if [recipeParts] is set.
+  IntColumn get recipeParts => integer().nullable()();
+  RealColumn get recipeCookedGrams => real().nullable()();
+
+  /// Parts of the recipe eaten, or null when a weight of it was eaten: then
+  /// [consumedGrams], of an amount per quantity. Kept apart, as the amount
+  /// of a recipe whose protein is typed directly does not tell them.
+  IntColumn get recipeEatenParts => integer().nullable()();
 }
 
 /// Products saved by the user to fill in entries quickly.
@@ -103,6 +123,93 @@ class Products extends Table {
   /// Creatine doses in one portion: their grams are those of the dose in
   /// force when the product is added.
   IntColumn get creatineDoses => integer().withDefault(const Constant(0))();
+
+  /// A food, or a recipe made of [RecipeIngredients] whose values are those
+  /// of one of its [recipeParts]. The weight of the recipe is
+  /// [recipeCookedGrams] when the user weighed the dish, or else the sum of
+  /// its ingredients.
+  TextColumn get kind =>
+      textEnum<ProductKind>().withDefault(Constant(ProductKind.product.name))();
+  IntColumn get recipeParts => integer().nullable()();
+  RealColumn get recipeCookedGrams => real().nullable()();
+}
+
+/// Values of an ingredient, of a recipe or of an entry made from one.
+abstract class IngredientRow extends DataClass {
+  const IngredientRow();
+
+  /// Order of the ingredient in its recipe, from 0.
+  int get position;
+  IngredientSource get source;
+  String get name;
+  EntryMode get mode;
+  double? get proteinGrams;
+  double get count;
+  double? get consumedGrams;
+  double? get proteinPerReference;
+  double? get referenceGrams;
+  QuantityUnit get unit;
+  String? get portionLabel;
+  double? get portionGrams;
+  bool get fromCiqual;
+
+  /// Its quantities, to compute the recipe.
+  IngredientValues get values => switch (mode) {
+    EntryMode.direct => IngredientValues.direct(
+      proteinGrams: proteinGrams!,
+      count: count,
+    ),
+    EntryMode.perQuantity => IngredientValues.perQuantity(
+      consumedGrams: consumedGrams!,
+      proteinPerReference: proteinPerReference!,
+      referenceGrams: referenceGrams!,
+      unit: unit,
+    ),
+  };
+}
+
+/// Columns of an ingredient, see [IngredientRow].
+mixin IngredientColumns on Table {
+  /// Order of the ingredient in its recipe, from 0.
+  IntColumn get position => integer()();
+  TextColumn get source => textEnum<IngredientSource>()();
+  TextColumn get name => text()();
+  TextColumn get mode => textEnum<EntryMode>()();
+
+  /// Protein of one unit typed directly, taken [count] times.
+  RealColumn get proteinGrams => real().nullable()();
+  RealColumn get count => real().withDefault(const Constant(1))();
+  RealColumn get consumedGrams => real().nullable()();
+  RealColumn get proteinPerReference => real().nullable()();
+  RealColumn get referenceGrams => real().nullable()();
+  TextColumn get unit =>
+      textEnum<QuantityUnit>().withDefault(Constant(QuantityUnit.grams.name))();
+
+  /// Portion the quantity is counted in, as for the entries.
+  TextColumn get portionLabel => text().nullable()();
+  RealColumn get portionGrams => real().nullable()();
+
+  /// Whether the protein content is the Ciqual value of a common food.
+  BoolColumn get fromCiqual => boolean().withDefault(const Constant(false))();
+}
+
+/// Ingredients of the recipes, see [Products.kind]. Their values are copies,
+/// like those of the entries: a later change of a product never changes a
+/// recipe. Deleted with their recipe, see `ProductsDao.deleteProduct`.
+@DataClassName('RecipeIngredient', extending: IngredientRow)
+class RecipeIngredients extends Table with IngredientColumns {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recipeId => integer().references(Products, #id)();
+}
+
+/// Ingredients of the entries made from a recipe, see [Entries.recipeParts]:
+/// a copy of those of the recipe, edited with the entry only. Deleted with
+/// their entry, see `EntriesDao.deleteEntry`.
+@DataClassName('EntryIngredient', extending: IngredientRow)
+@TableIndex(name: 'entry_ingredients_entry_id', columns: {#entryId})
+class EntryIngredients extends Table with IngredientColumns {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get entryId => integer().references(Entries, #id)();
 }
 
 /// What Open Food Facts said of the products scanned, by barcode, and when.
@@ -210,6 +317,10 @@ class AppSettings extends Table {
   BoolColumn get recentScansCollapsed =>
       boolean().withDefault(const Constant(false))();
 
+  /// Whether the products page folds its list of recipes.
+  BoolColumn get savedRecipesCollapsed =>
+      boolean().withDefault(const Constant(false))();
+
   /// Whether the user read, before a first scan, what is sent to Open Food
   /// Facts. Specific to the phone: not in the backups.
   BoolColumn get scanNoticeSeen =>
@@ -230,6 +341,11 @@ class AppSettings extends Table {
   /// `isChristmasSeason`; on until the user turns it off.
   BoolColumn get christmasTheme =>
       boolean().withDefault(const Constant(true))();
+
+  /// Month whose recap Today no longer offers, shared or dismissed, as a
+  /// month key (202611 for November 2026), see `monthRecapToOffer`; null
+  /// until the first one. Specific to the phone: not in the backups.
+  IntColumn get monthRecapDone => integer().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

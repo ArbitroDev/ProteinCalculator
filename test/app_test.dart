@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:protein_calculator/app.dart';
@@ -67,12 +68,23 @@ void main() {
       await db.settingsDao.setDailyGoal(140);
       await pumpApp(tester, db);
 
-      const tabs = ['Today', 'Products', 'History', 'Statistics', 'Menu'];
+      const tabs = [
+        'Today',
+        'Recipes and products',
+        'History',
+        'Statistics',
+        'Menu',
+      ];
       final lefts = [
         for (final tab in tabs) tester.getCenter(find.byTooltip(tab)).dx,
       ];
       expect(lefts, [...lefts]..sort());
-      for (final tab in ['History', 'Products', 'Statistics', 'Menu']) {
+      for (final tab in [
+        'History',
+        'Recipes and products',
+        'Statistics',
+        'Menu',
+      ]) {
         await tester.tap(find.byTooltip(tab));
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, tab), findsOneWidget);
@@ -104,12 +116,42 @@ void main() {
       });
     }
 
+    for (final christmas in [false, true]) {
+      testWidgets('the choices of the add menu are whole in French on a '
+          'narrow phone${christmas ? ', knitted' : ''}', (tester) async {
+        tester.view.physicalSize = const Size(320, 640) * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final db = openTestDatabase();
+        await db.settingsDao.setDailyGoal(140);
+        await pumpApp(
+          tester,
+          db,
+          christmas: christmas,
+          locales: const [Locale('fr', 'FR')],
+        );
+
+        await tester.tap(find.byTooltip('Ajouter'));
+        await tester.pumpAndSettle();
+
+        for (final label in ['Entrée', 'Préparation']) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(label),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+        }
+        await disposeApp(tester, db);
+      });
+    }
+
     testWidgets('opens the new entry form above the tabs', (tester) async {
       final db = openTestDatabase();
       await db.settingsDao.setDailyGoal(140);
       await pumpApp(tester, db);
 
       await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entry'));
       await tester.pumpAndSettle();
 
       expect(find.text('New entry'), findsOneWidget);

@@ -84,6 +84,13 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
   Future<void> setSavedProductsCollapsed(bool collapsed) =>
       _write(AppSettingsCompanion(savedProductsCollapsed: Value(collapsed)));
 
+  /// Whether the products page folds its list of recipes.
+  Stream<bool> watchSavedRecipesCollapsed() =>
+      _row.watchSingle().map((settings) => settings.savedRecipesCollapsed);
+
+  Future<void> setSavedRecipesCollapsed(bool collapsed) =>
+      _write(AppSettingsCompanion(savedRecipesCollapsed: Value(collapsed)));
+
   /// Whether the products page folds its list of recent scans.
   Stream<bool> watchRecentScansCollapsed() =>
       _row.watchSingle().map((settings) => settings.recentScansCollapsed);
@@ -116,6 +123,14 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> setChristmasTheme(bool enabled) =>
       _write(AppSettingsCompanion(christmasTheme: Value(enabled)));
+
+  /// Month whose recap Today no longer offers, see
+  /// `AppSettings.monthRecapDone`.
+  Stream<int?> watchMonthRecapDone() =>
+      _row.watchSingle().map((settings) => settings.monthRecapDone);
+
+  Future<void> setMonthRecapDone(int monthKey) =>
+      _write(AppSettingsCompanion(monthRecapDone: Value(monthKey)));
 
   static CreatineSettings _creatine(AppSettingsRow settings) =>
       CreatineSettings(

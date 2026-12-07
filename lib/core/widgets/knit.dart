@@ -138,6 +138,69 @@ abstract final class KnitMotifs {
     '.................',
     '.................',
   ];
+
+  /// The [plus] turned an eighth of a turn: the cross that closes.
+  static const cross = [
+    '.................',
+    '.................',
+    '.................',
+    '.................',
+    '...##.......##...',
+    '....##.....##....',
+    '.....##...##.....',
+    '......##.##......',
+    '.......###.......',
+    '.......###.......',
+    '......##.##......',
+    '.....##...##.....',
+    '....##.....##....',
+    '...##.......##...',
+    '.................',
+    '.................',
+    '.................',
+  ];
+
+  /// Choices of the add button, on the back of the bar: an entry.
+  static const utensils = [
+    '.................',
+    '...#.#.#......#..',
+    '...#.#.#.....##..',
+    '...#.#.#....#.#..',
+    '...#.#.#....#.#..',
+    '...#.#.#....#.#..',
+    '....###.....#.#..',
+    '.....#......#.#..',
+    '.....#......###..',
+    '.....#........#..',
+    '.....#........#..',
+    '.....#........#..',
+    '.....#........#..',
+    '.....#........#..',
+    '.....#........#..',
+    '.....#........#..',
+    '.................',
+  ];
+
+  /// A recipe: a pot, its lid laid flat, clearer in stitches.
+  static const cookingPot = [
+    '.................',
+    '.................',
+    '.................',
+    '.......###.......',
+    '.......#.#.......',
+    '..#############..',
+    '.................',
+    '.###############.',
+    '...#.........#...',
+    '...#.........#...',
+    '...#.........#...',
+    '...#.........#...',
+    '...#.........#...',
+    '....#########....',
+    '.................',
+    '.................',
+    '.................',
+  ];
 }
 
 /// Two legs of a stitch, as a V, in a cell at the origin.
@@ -425,11 +488,90 @@ class _StillKnit {
   }
 }
 
-/// The round add button knitted in red, with a white plus in its middle.
-class KnitButtonPainter extends CustomPainter {
-  KnitButtonPainter(this.colors);
+/// The back of the knitted tab bar, which the add button turns over: the
+/// blue wool and the dots along the edges of [KnitTabBackground], a line of
+/// dots across the bar between two choices, and the icon of each choice in
+/// white, knitted where the widget [icons] holds its place, centered on it.
+/// [box] holds the place of the whole back: the icons are found in it once
+/// laid out, beside their names.
+class KnitMenuBackground extends CustomPainter {
+  KnitMenuBackground({
+    required this.colors,
+    required this.vertical,
+    required this.box,
+    required this.icons,
+  });
 
   final AppColors colors;
+  final bool vertical;
+  final GlobalKey box;
+
+  /// Each choice: the place of its icon, and its motif.
+  final List<(GlobalKey, List<String>)> icons;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final grid = _TabGrid(
+      size: size,
+      count: icons.length,
+      vertical: vertical,
+      padding: 0,
+      gap: 0,
+    );
+    final cells = <(int, int), Color>{};
+    for (var main = 1; main < grid.mainCells - 1; main += 3) {
+      cells[grid.cell(main, 1)] = _white;
+      cells[grid.cell(main, grid.crossCells - 2)] = _white;
+    }
+    for (var index = 1; index < icons.length; index++) {
+      final main = _cellAt(grid.tabStart(index.toDouble()), grid.mainOrigin);
+      for (var cross = 5; cross < grid.crossCells - 5; cross += 2) {
+        cells[grid.cell(main, cross)] = _white;
+      }
+    }
+    final back = box.currentContext?.findRenderObject() as RenderBox?;
+    for (final (key, motif) in icons) {
+      final place = key.currentContext?.findRenderObject() as RenderBox?;
+      if (back == null || place == null || !place.hasSize) continue;
+      final center = place.localToGlobal(
+        place.size.center(Offset.zero),
+        ancestor: back,
+      );
+      final origin = grid.origin;
+      _stamp(
+        cells,
+        motif,
+        _cellAt(center.dy, origin.dy),
+        _cellAt(center.dx, origin.dx),
+        _white,
+      );
+    }
+    _paintStitches(
+      canvas,
+      size,
+      (row, col) => cells[(row, col)],
+      base: colors.knitBase,
+      stitch: colors.knitStitch,
+      origin: grid.origin,
+    );
+  }
+
+  @override
+  bool shouldRepaint(KnitMenuBackground old) =>
+      old.colors != colors ||
+      old.vertical != vertical ||
+      old.box != box ||
+      old.icons.length != icons.length;
+}
+
+/// The round add button knitted in red, with a white plus in its middle.
+class KnitButtonPainter extends CustomPainter {
+  KnitButtonPainter(this.colors, {this.motif = KnitMotifs.plus});
+
+  final AppColors colors;
+
+  /// Knitted in white on the red, [KnitMotifs.plus] or [KnitMotifs.cross].
+  final List<String> motif;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -437,7 +579,7 @@ class KnitButtonPainter extends CustomPainter {
     final cells = <(int, int), Color>{};
     _stamp(
       cells,
-      KnitMotifs.plus,
+      motif,
       _cellAt(size.height / 2, origin.dy),
       _cellAt(size.width / 2, origin.dx),
       _white,
@@ -453,5 +595,6 @@ class KnitButtonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(KnitButtonPainter old) => old.colors != colors;
+  bool shouldRepaint(KnitButtonPainter old) =>
+      old.colors != colors || old.motif != motif;
 }

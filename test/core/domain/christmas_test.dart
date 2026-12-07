@@ -15,6 +15,16 @@ void main() {
     expect(isChristmasSeason(20271210), isTrue);
   });
 
+  test('December is still shared dressed for Christmas until '
+      'January 1', () {
+    expect(sharedChristmasMonth(20261225), isNull);
+    expect(sharedChristmasMonth(20261226), DateTime(2026, 12));
+    expect(sharedChristmasMonth(20261231), DateTime(2026, 12));
+    expect(sharedChristmasMonth(20270101), DateTime(2026, 12));
+    expect(sharedChristmasMonth(20270102), isNull);
+    expect(sharedChristmasMonth(20261130), isNull);
+  });
+
   test('counts the days left until Christmas', () {
     expect(daysUntilChristmas(20261201), 24);
     expect(daysUntilChristmas(20261215), 10);

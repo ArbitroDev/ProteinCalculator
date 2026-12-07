@@ -12,6 +12,10 @@ import 'generated/schema_v12.dart' as v12;
 import 'generated/schema_v13.dart' as v13;
 import 'generated/schema_v14.dart' as v14;
 import 'generated/schema_v15.dart' as v15;
+import 'generated/schema_v16.dart' as v16;
+import 'generated/schema_v17.dart' as v17;
+import 'generated/schema_v18.dart' as v18;
+import 'generated/schema_v19.dart' as v19;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
@@ -637,6 +641,158 @@ void main() {
         expect(settings.dailyGoalGrams, 140);
         expect(settings.slotReminders, 1);
         expect(settings.christmasTheme, 1);
+      },
+    );
+  });
+
+  test('migration from v15, the version of 1.6.2, to v16 keeps the data, '
+      'without portions', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 15,
+      newVersion: 16,
+      createOld: v15.DatabaseAtV15.new,
+      createNew: v16.DatabaseAtV16.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.entries,
+          const v15.EntriesData(
+            id: 1,
+            name: 'Lentilles',
+            nameKey: 'lentilles',
+            mode: 'perQuantity',
+            proteinGrams: 18,
+            consumedGrams: 200,
+            proteinPerReference: 9,
+            referenceGrams: 100,
+            createdAt: 1790000000,
+            dayKey: 20260921,
+            slot: 'evening',
+            fromWatch: 0,
+            unit: 'grams',
+            creatineDoses: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final entry = await newDb.select(newDb.entries).getSingle();
+        expect(entry.proteinGrams, 18);
+        expect(entry.consumedGrams, 200);
+        expect(entry.portionLabel, equals(null));
+        expect(entry.portionGrams, equals(null));
+      },
+    );
+  });
+
+  test('migration from v16 to v17 keeps the products, none a recipe', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 16,
+      newVersion: 17,
+      createOld: v16.DatabaseAtV16.new,
+      createNew: v17.DatabaseAtV17.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.products,
+          const v16.ProductsData(
+            id: 1,
+            name: 'Skyr',
+            nameKey: 'skyr',
+            mode: 'direct',
+            proteinGrams: 15,
+            useCount: 0,
+            createdAt: 1790000000,
+            isFavorite: 0,
+            routine: 'none',
+            unit: 'grams',
+            creatineDoses: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final product = await newDb.select(newDb.products).getSingle();
+        expect(product.kind, 'product');
+        expect(product.recipeParts, equals(null));
+        expect(await newDb.select(newDb.recipeIngredients).get(), isEmpty);
+      },
+    );
+  });
+
+  test('migration from v17 to v18 keeps the settings, no recap '
+      'done', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 17,
+      newVersion: 18,
+      createOld: v17.DatabaseAtV17.new,
+      createNew: v18.DatabaseAtV18.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.appSettings,
+          const v17.AppSettingsData(
+            id: 1,
+            dailyGoalGrams: 140,
+            productSort: 'mostUsed',
+            dayStartHour: 3,
+            historyView: 'list',
+            crashReports: 0,
+            slotReminders: 1,
+            savedProductsCollapsed: 0,
+            recentScansCollapsed: 0,
+            savedRecipesCollapsed: 1,
+            scanNoticeSeen: 1,
+            creatineEnabled: 0,
+            christmasTheme: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final settings = await newDb.select(newDb.appSettings).getSingle();
+        expect(settings.dailyGoalGrams, 140);
+        expect(settings.christmasTheme, 0);
+        expect(settings.monthRecapDone, equals(null));
+      },
+    );
+  });
+
+  test('migration from v18 to v19 keeps the entries, none made from a '
+      'recipe', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 18,
+      newVersion: 19,
+      createOld: v18.DatabaseAtV18.new,
+      createNew: v19.DatabaseAtV19.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insert(
+          oldDb.entries,
+          const v18.EntriesData(
+            id: 1,
+            name: 'Gratin',
+            nameKey: 'gratin',
+            mode: 'perQuantity',
+            proteinGrams: 25,
+            consumedGrams: 250,
+            proteinPerReference: 25,
+            referenceGrams: 250,
+            createdAt: 1790000000,
+            dayKey: 20260921,
+            slot: 'afternoon',
+            fromWatch: 0,
+            unit: 'grams',
+            creatineDoses: 0,
+            portionGrams: 250,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final entry = await newDb.select(newDb.entries).getSingle();
+        expect(entry.proteinGrams, 25);
+        expect(entry.portionGrams, 250);
+        expect(entry.recipeParts, equals(null));
+        expect(entry.recipeCookedGrams, equals(null));
+        expect(entry.recipeEatenParts, equals(null));
+        expect(await newDb.select(newDb.entryIngredients).get(), isEmpty);
       },
     );
   });

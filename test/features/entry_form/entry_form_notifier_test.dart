@@ -1,17 +1,21 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
+import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 import 'package:protein_calculator/core/food_facts/food_facts.dart';
 import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
+import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_notifier.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
@@ -33,6 +37,20 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(() => now),
+        commonFoodsProvider.overrideWith(
+          (ref) async => const [
+            CommonFood(
+              ciqualCode: 22000,
+              family: 'eggs',
+              nameFr: 'Œuf',
+              nameEn: 'Egg',
+              proteinPer100: 12.7,
+              portionFr: '1 œuf moyen',
+              portionEn: '1 medium egg',
+              portionGrams: 50,
+            ),
+          ],
+        ),
         openFoodFactsProvider.overrideWithValue(
           OpenFoodFacts(
             MockClient((_) async => foodFacts()),
@@ -974,6 +992,344 @@ void main() {
       expect(outcome.problem, isNull);
       expect(asked, isFalse);
       expect(stateOf(args).barcode, weighed);
+    });
+  });
+
+  group('portions', () {
+    const args = NewEntryArgs();
+    const egg = CommonFood(
+      ciqualCode: 22000,
+      family: 'eggs',
+      nameFr: 'Œuf',
+      nameEn: 'Egg',
+      proteinPer100: 12.7,
+      portionFr: '1 œuf moyen',
+      portionEn: '1 medium egg',
+      portionGrams: 50,
+    );
+
+    test('picking a food fills one portion', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'fr');
+
+      final state = stateOf(args);
+      expect(state.name, 'Œuf');
+      expect(state.mode, EntryMode.perQuantity);
+      expect(state.consumed, '50');
+      expect(state.proteinPerReference, '12.7');
+      expect(state.reference, '100');
+      expect(state.portionLabel, '1 œuf moyen');
+      expect(state.portionGrams, 50);
+      expect(state.portionCount, 1);
+      expect(state.fromCiqual, isTrue);
+    });
+
+    test('counts portions, and typed grams between two', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'en');
+
+      expect(form.setPortionCount(3), '150');
+      expect(stateOf(args).portionCount, 3);
+      expect(stateOf(args).amount?.proteinGrams, 19.1);
+
+      form.setConsumed('70');
+      expect(stateOf(args).portionCount, closeTo(1.4, 1e-9));
+    });
+
+    test('an empty quantity has no count', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setConsumed('');
+      expect(stateOf(args).portionCount, isNull);
+      expect(stateOf(args).amount, isNull);
+
+      form.setConsumed('0');
+      expect(stateOf(args).portionCount, isNull);
+    });
+
+    test('a product counts in its usual portion and unit', () async {
+      final id = await db.productsDao.insertProduct(
+        name: 'Lait',
+        amount: const PerQuantityAmount(
+          consumedGrams: 250,
+          proteinPerReference: 3.4,
+          referenceGrams: 100,
+          unit: QuantityUnit.milliliters,
+        ),
+        createdAt: DateTime(2026, 9, 1),
+      );
+      final form = await open(args);
+      form.applyProduct((await db.productsDao.getProduct(id))!);
+
+      final state = stateOf(args);
+      expect(state.portionGrams, 250);
+      expect(state.portionLabel, isNull);
+      expect(state.unit, QuantityUnit.milliliters);
+      expect(state.fromCiqual, isFalse);
+      // Its protein content is taken as it is, like a common food's.
+      expect(state.picked, isTrue);
+      expect(form.setPortionCount(2), '500');
+    });
+
+    test(
+      'another name unlocks the values, until a suggestion is picked',
+      () async {
+        await addProduct('Skyr');
+        await container.read(commonFoodsProvider.future);
+        final form = await open(args);
+        form.applyFood(egg, 'fr');
+
+        // Still the name of a common food, or of a product: locked.
+        form.setName('Egg');
+        expect(stateOf(args).picked, isTrue);
+        form.setName('skyr');
+        expect(stateOf(args).picked, isTrue);
+
+        form.setName('Œufs du marché');
+        expect(stateOf(args).picked, isFalse);
+        expect(stateOf(args).fromCiqual, isFalse);
+        expect(stateOf(args).portionGrams, 50);
+
+        // Typing a known name again does not lock it back.
+        form.setName('Œuf');
+        expect(stateOf(args).picked, isFalse);
+        form.applyFood(egg, 'fr');
+        expect(stateOf(args).picked, isTrue);
+      },
+    );
+
+    test('renaming keeps the portion, direct mode drops it', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setName('Œufs du marché');
+      expect(stateOf(args).portionGrams, 50);
+
+      form.setMode(EntryMode.direct);
+      expect(stateOf(args).portionGrams, isNull);
+      expect(stateOf(args).portionLabel, isNull);
+    });
+
+    test('editing the Ciqual value no longer shows it as such', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setProteinPerReference('13');
+      expect(stateOf(args).fromCiqual, isFalse);
+      expect(stateOf(args).portionGrams, 50);
+    });
+
+    test('an entry reopens with its portion', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'fr');
+      form.setPortionCount(2);
+      expect(await form.submit(), isTrue);
+
+      final entry = (await todayEntries()).single;
+      expect(entry.portionLabel, '1 œuf moyen');
+      expect(entry.portionGrams, 50);
+
+      final edit = EditEntryArgs(entry.id);
+      await open(edit);
+      expect(stateOf(edit).portionLabel, '1 œuf moyen');
+      expect(stateOf(edit).portionCount, 2);
+    });
+
+    test('an entry typed directly keeps no portion', () async {
+      final form = await open(args);
+      form
+        ..applyFood(egg, 'fr')
+        ..setMode(EntryMode.direct)
+        ..setProtein('6');
+      expect(await form.submit(), isTrue);
+
+      final entry = (await todayEntries()).single;
+      expect(entry.portionGrams, isNull);
+      expect(entry.portionLabel, isNull);
+    });
+
+    test('a drink counts in milliliters', () async {
+      final form = await open(args);
+      form.applyFood(
+        const CommonFood(
+          ciqualCode: 19041,
+          family: 'dairy',
+          nameFr: 'Lait demi-écrémé',
+          nameEn: 'Semi-skimmed milk',
+          proteinPer100: 3.4,
+          portionFr: '1 verre',
+          portionEn: '1 glass',
+          portionGrams: 200,
+          unit: QuantityUnit.milliliters,
+        ),
+        'fr',
+      );
+
+      expect(stateOf(args).unit, QuantityUnit.milliliters);
+      expect(stateOf(args).consumed, '200');
+      expect(stateOf(args).amount?.proteinGrams, 6.8);
+    });
+
+    test('the cross takes away the food picked and its portion', () async {
+      final form = await open(args);
+      form.applyFood(egg, 'fr');
+      expect(stateOf(args).picked, isTrue);
+
+      form.clearPick();
+
+      final state = stateOf(args);
+      expect(state.picked, isFalse);
+      expect(state.name, '');
+      expect(state.consumed, '');
+      expect(state.proteinPerReference, '');
+      expect(state.portionGrams, isNull);
+      expect(state.fromCiqual, isFalse);
+    });
+
+    test('a new entry from a product takes it as picked', () async {
+      final id = await addProduct('Skyr');
+      final fromProduct = NewEntryArgs(productId: id);
+      await open(fromProduct);
+
+      expect(stateOf(fromProduct).picked, isTrue);
+      expect(stateOf(fromProduct).portionGrams, 150);
+    });
+
+    test('an old entry opens without counter', () async {
+      final id = await db.entriesDao.insertEntry(
+        name: 'Lentilles',
+        amount: const PerQuantityAmount(
+          consumedGrams: 200,
+          proteinPerReference: 9,
+          referenceGrams: 100,
+        ),
+        createdAt: now,
+      );
+      final edit = EditEntryArgs(id);
+      await open(edit);
+
+      expect(stateOf(edit).portionGrams, isNull);
+      expect(stateOf(edit).portionCount, isNull);
+    });
+  });
+
+  group('an entry made from a recipe', () {
+    /// The gratin, in 4 parts of 250 g, 25 g of protein each.
+    Future<Product> saveGratin() async {
+      final id = await db.recipesDao.saveRecipe(
+        name: 'Gratin',
+        parts: 4,
+        amount: const PerQuantityAmount(
+          consumedGrams: 250,
+          proteinPerReference: 25,
+          referenceGrams: 250,
+        ),
+        ingredients: [
+          RecipeIngredientsCompanion.insert(
+            recipeId: 0,
+            position: 0,
+            source: IngredientSource.free,
+            name: 'Poulet',
+            mode: EntryMode.perQuantity,
+            consumedGrams: const Value(1000),
+            proteinPerReference: const Value(10),
+            referenceGrams: const Value(100),
+          ),
+        ],
+        now: DateTime(2026, 9, 1),
+      );
+      return (await db.productsDao.getProduct(id!))!;
+    }
+
+    test('keeps the recipe of a weight of it', () async {
+      final gratin = await saveGratin();
+      const args = NewEntryArgs();
+      final form = await open(args);
+      form
+        ..applyProduct(gratin)
+        ..setConsumed('450');
+
+      expect(await form.submit(), isTrue);
+
+      final entry = (await todayEntries()).single;
+      expect(entry.recipeParts, 4);
+      expect(entry.recipeEatenParts, isNull);
+      expect(entry.consumedGrams, 450);
+      expect(await db.entriesDao.getEntryIngredients(entry.id), hasLength(1));
+    });
+
+    test('loses its recipe once named after something else', () async {
+      final gratin = await saveGratin();
+      final id = await db.entriesDao.addPortion(
+        gratin,
+        createdAt: DateTime(2026, 10, 1, 8),
+      );
+      final args = EditEntryArgs(id);
+      final form = await open(args);
+      form.setName('Reste de gratin');
+
+      expect(await form.submit(), isTrue);
+
+      final entry = (await db.entriesDao.getEntry(id))!;
+      expect(entry.name, 'Reste de gratin');
+      expect(entry.recipeParts, isNull);
+      expect(entry.recipeEatenParts, isNull);
+      expect(await db.entriesDao.getEntryIngredients(id), isEmpty);
+    });
+
+    test('an older entry of the recipe stays as it is when edited', () async {
+      final gratin = await saveGratin();
+      final id = await db.entriesDao.insertEntry(
+        name: 'Gratin',
+        amount: gratin.amount,
+        createdAt: DateTime(2026, 10, 1, 8),
+      );
+      final args = EditEntryArgs(id);
+      final form = await open(args);
+      form.setTime(DateTime(2026, 10, 1, 7));
+
+      expect(await form.submit(), isTrue);
+
+      final entry = (await db.entriesDao.getEntry(id))!;
+      expect(entry.createdAt, DateTime(2026, 10, 1, 7));
+      expect(entry.recipeParts, isNull);
+      expect(await db.entriesDao.getEntryIngredients(id), isEmpty);
+    });
+
+    test('keeps its own copy while its food and amount stay', () async {
+      final gratin = await saveGratin();
+      final id = await db.entriesDao.addPortion(
+        gratin,
+        createdAt: DateTime(2026, 10, 1, 8),
+      );
+      await db.recipesDao.saveRecipe(
+        id: gratin.id,
+        name: 'Gratin',
+        parts: 4,
+        amount: gratin.amount,
+        ingredients: [
+          RecipeIngredientsCompanion.insert(
+            recipeId: 0,
+            position: 0,
+            source: IngredientSource.free,
+            name: 'Dinde',
+            mode: EntryMode.perQuantity,
+            consumedGrams: const Value(1000),
+            proteinPerReference: const Value(10),
+            referenceGrams: const Value(100),
+          ),
+        ],
+        now: DateTime(2026, 9, 2),
+      );
+      final args = EditEntryArgs(id);
+      final form = await open(args);
+      form.setTime(DateTime(2026, 10, 1, 7));
+
+      expect(await form.submit(), isTrue);
+
+      final ingredients = await db.entriesDao.getEntryIngredients(id);
+      expect(ingredients.single.name, 'Poulet');
     });
   });
 }
