@@ -4,6 +4,10 @@ Tu indiques ton objectif quotidien en grammes, puis tu ajoutes ce que tu manges 
 
 Les aliments que tu manges souvent peuvent être enregistrés comme produits. Tu les retrouves ensuite dans une liste, ou en suggestion quand tu tapes leur nom, et tu les ajoutes sans tout ressaisir. Un produit peut être mis en favori pour l'ajouter directement depuis l'écran principal. Tu peux aussi enregistrer une entrée comme produit en l'ajoutant ou en la modifiant, ou créer un produit à partir d'un autre d'un appui long.
 
+Quand tu tapes le nom d'un aliment courant (œuf, poulet, lentilles…), l'app te le propose avec sa teneur en protéines, tirée de la table Ciqual de l'Anses, et tu peux compter en portions (1 œuf moyen, 1 yaourt…) plutôt qu'en grammes.
+
+Une préparation rassemble plusieurs ingrédients en un plat : des aliments courants, tes produits ou des ingrédients libres, ajoutés aussi en scannant leur code-barres. Partage-la en parts, puis ajoute une part ou un poids à ta journée en une seule entrée.
+
 L'historique garde chaque journée avec son total, et le détail de ce que tu as mangé le matin, l'après-midi et le soir. Une entrée se modifie ou se supprime à tout moment.
 
 Une journée commence à 3 h du matin : ce que tu manges après minuit compte pour la veille.
@@ -14,7 +18,7 @@ L'onglet Statistiques résume une semaine, un mois ou une année : ta moyenne pa
 
 Tu t'entraînes avec Hevy ? Importe tes séances depuis le fichier exporté par Hevy : tes jours d'entraînement apparaissent dans l'historique, le calendrier, les statistiques et sur ta montre. Seuls la date, le nom et la durée de chaque séance sont gardés, sur ton téléphone.
 
-Partage ta journée, tes statistiques, ton mois ou ta série en image, depuis le bouton de partage de chaque onglet.
+Partage ta journée, tes statistiques, ton mois ou ta série en image, depuis le bouton de partage de chaque onglet. En début de mois, l'app te propose de partager le bilan du mois écoulé.
 
 Le widget « Objectif du jour » affiche ta progression sur l'écran d'accueil de ton téléphone.
 

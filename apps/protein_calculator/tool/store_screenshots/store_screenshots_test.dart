@@ -13,9 +13,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
+import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
+import 'package:protein_calculator/core/domain/recipe_calc.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/features/share/share_choices.dart';
@@ -49,6 +51,8 @@ class _Texts {
     required this.earlierDays,
     required this.newFood,
     required this.workouts,
+    required this.recipe,
+    required this.recipeIngredients,
   });
 
   final Locale locale;
@@ -68,6 +72,12 @@ class _Texts {
 
   /// Titles of the Hevy workouts, in turn.
   final List<String> workouts;
+
+  /// Name of the recipe, made of two parts.
+  final String recipe;
+
+  /// Name, source, grams, protein per 100 g of the ingredients of the recipe.
+  final List<(String, IngredientSource, double, double)> recipeIngredients;
 }
 
 const _french = _Texts(
@@ -89,6 +99,12 @@ const _french = _Texts(
   earlierDays: ['Skyr nature', 'Blanc de poulet', 'Whey vanille', 'Œufs'],
   newFood: 'Thon au naturel',
   workouts: ['Haut du corps', 'Jambes', 'Full body'],
+  recipe: 'Bowl poulet riz',
+  recipeIngredients: [
+    ('Blanc de poulet', IngredientSource.product, 150, 26),
+    ('Riz basmati cuit', IngredientSource.food, 200, 2.8),
+    ('Brocoli cuit', IngredientSource.food, 150, 2.8),
+  ],
 );
 
 const _english = _Texts(
@@ -110,6 +126,12 @@ const _english = _Texts(
   earlierDays: ['Plain skyr', 'Chicken breast', 'Vanilla whey', 'Eggs'],
   newFood: 'Canned tuna',
   workouts: ['Upper body', 'Legs', 'Full body'],
+  recipe: 'Chicken rice bowl',
+  recipeIngredients: [
+    ('Chicken breast', IngredientSource.product, 150, 26),
+    ('Cooked basmati rice', IngredientSource.food, 200, 2.8),
+    ('Cooked broccoli', IngredientSource.food, 150, 2.8),
+  ],
 );
 
 Future<AppDatabase> _seed(_Texts texts) async {
@@ -134,6 +156,35 @@ Future<AppDatabase> _seed(_Texts texts) async {
       creatineDoses: index == 2 ? 1 : 0,
     );
   }
+  // A recipe of two parts, made of a saved product and two common foods.
+  final ingredients = [
+    for (final (name, source, grams, per) in texts.recipeIngredients)
+      RecipeIngredientsCompanion.insert(
+        recipeId: 0,
+        position: 0,
+        source: source,
+        name: name,
+        mode: EntryMode.perQuantity,
+        consumedGrams: Value(grams),
+        proteinPerReference: Value(per),
+        referenceGrams: const Value(100),
+      ),
+  ];
+  final recipeTotals = computeRecipe([
+    for (final (_, _, grams, per) in texts.recipeIngredients)
+      IngredientValues.perQuantity(
+        consumedGrams: grams,
+        proteinPerReference: per,
+        referenceGrams: 100,
+      ),
+  ], parts: 2);
+  await db.recipesDao.saveRecipe(
+    name: texts.recipe,
+    parts: 2,
+    amount: recipeAmount(recipeTotals),
+    ingredients: ingredients,
+    now: _now.subtract(const Duration(days: 10)),
+  );
   final favorite = (await db.productsDao.watchAll(_sortAz).first).firstWhere(
     (product) => product.name == texts.products.first.$1,
   );
