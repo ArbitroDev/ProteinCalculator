@@ -1,0 +1,46 @@
+name: design
+description: "Theme, fonts and generic widgets of the apps of Food Apps Kit."
+publish_to: 'none'
+resolution: workspace
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  lucide_icons_flutter: ^4.0.3
+  # Texts of the widgets, such as undo and the failure of an action.
+  shared_l10n:
+    path: ../shared_l10n
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# The apps use the fonts with `package: 'design'`, and show their licenses
+# from `packages/design/assets/fonts/`.
+flutter:
+  assets:
+    - assets/fonts/OFL-Outfit.txt
+    - assets/fonts/OFL-SairaSemiCondensed.txt
+
+  fonts:
+    - family: Saira Semi Condensed
+      fonts:
+        - asset: assets/fonts/SairaSemiCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SairaSemiCondensed-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/SairaSemiCondensed-ExtraBold.ttf
+          weight: 800
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Outfit-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Outfit-SemiBold.ttf
+          weight: 600

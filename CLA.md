@@ -7,7 +7,7 @@ Thank you for your interest in contributing to **Protein Calculator**
 
 By submitting a contribution (code, documentation, designs, assets, or any
 other material, a "Contribution") to the official repository
-https://github.com/ArbitroDev/ProteinCalculator, you agree to the following
+https://github.com/ArbitroDev/FoodAppsKit, you agree to the following
 terms:
 
 1. **Assignment of rights.** You assign to the Owner all copyright and

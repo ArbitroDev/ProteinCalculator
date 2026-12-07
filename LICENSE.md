@@ -16,7 +16,7 @@ publicly visible for transparency and to allow contributions only.
    b) fork the repository on GitHub, clone it locally, build and run it,
       and modify it, SOLELY for the purpose of preparing contributions
       (issues, pull requests) submitted to the official repository at
-      https://github.com/ArbitroDev/ProteinCalculator.
+      https://github.com/ArbitroDev/FoodAppsKit.
 
 2. PROHIBITED USE
 

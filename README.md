@@ -1,6 +1,30 @@
-<div align="center">
+# Food Apps Kit
 
-# Protein Calculator
+**A pack of simple, private food apps for Android.**
+
+Each app tracks one thing about what you eat. No account, no ads, and your
+data stays on your phone. This repository hosts the apps and the packages
+they share.
+
+[![Checks](https://github.com/ArbitroDev/FoodAppsKit/actions/workflows/checks.yml/badge.svg?branch=develop)](https://github.com/ArbitroDev/FoodAppsKit/actions/workflows/checks.yml)
+[![Release](https://img.shields.io/github/v/release/ArbitroDev/FoodAppsKit)](https://github.com/ArbitroDev/FoodAppsKit/releases)
+[![License: source-available](https://img.shields.io/badge/license-source--available-lightgrey)](LICENSE.md)
+
+## Table of contents
+
+- [Protein Calculator](#protein-calculator)
+  - [Features](#features)
+  - [Privacy](#privacy)
+- [Platforms](#platforms)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Getting started](#getting-started)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Protein Calculator
+
+<div align="center">
 
 **Track your daily protein intake, simply.**
 
@@ -9,39 +33,24 @@ No account, no ads, and your data stays on your phone.
 
 <a href="https://play.google.com/store/apps/details?id=arbitro.android.protein_calculator"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="60"></a>
 
-[![Checks](https://github.com/ArbitroDev/ProteinCalculator/actions/workflows/checks.yml/badge.svg?branch=develop)](https://github.com/ArbitroDev/ProteinCalculator/actions/workflows/checks.yml)
-[![Release](https://img.shields.io/github/v/release/ArbitroDev/ProteinCalculator)](https://github.com/ArbitroDev/ProteinCalculator/releases)
-[![License: source-available](https://img.shields.io/badge/license-source--available-lightgrey)](LICENSE.md)
+<img src="apps/protein_calculator/store/en/screenshots/1.png" alt="Today: the goal, the entries and the shaker" width="200">
+<img src="apps/protein_calculator/store/en/screenshots/2.png" alt="The statistics of a month" width="200">
+<img src="apps/protein_calculator/store/en/screenshots/4.png" alt="The calendar of the history" width="200">
+<img src="apps/protein_calculator/store/en/screenshots/5.png" alt="Sharing the day as an image" width="200">
 
-<img src="store/en/screenshots/1.png" alt="Today: the goal, the entries and the shaker" width="200">
-<img src="store/en/screenshots/2.png" alt="The statistics of a month" width="200">
-<img src="store/en/screenshots/4.png" alt="The calendar of the history" width="200">
-<img src="store/en/screenshots/5.png" alt="Sharing the day as an image" width="200">
+<img src="apps/protein_calculator/store/en/screenshots/3.png" alt="The detail of a day, part by part" width="200">
+<img src="apps/protein_calculator/store/en/screenshots/6.png" alt="The saved products" width="200">
+<img src="apps/protein_calculator/store/en/screenshots/7.png" alt="Scanning the barcode of a product" width="200">
+<img src="apps/protein_calculator/store/en/screenshots/8.png" alt="A new entry worked out from a product" width="200">
 
-<img src="store/en/screenshots/3.png" alt="The detail of a day, part by part" width="200">
-<img src="store/en/screenshots/6.png" alt="The saved products" width="200">
-<img src="store/en/screenshots/7.png" alt="Scanning the barcode of a product" width="200">
-<img src="store/en/screenshots/8.png" alt="A new entry worked out from a product" width="200">
-
-<img src="store/en/wear/1.png" alt="The day on the watch" width="160">
-<img src="store/en/wear/2.png" alt="The entries of the day on the watch" width="160">
-<img src="store/en/wear/3.png" alt="The products on the watch" width="160">
-<img src="store/en/wear/4.png" alt="The tile of the watch" width="160">
+<img src="apps/protein_calculator/store/en/wear/1.png" alt="The day on the watch" width="160">
+<img src="apps/protein_calculator/store/en/wear/2.png" alt="The entries of the day on the watch" width="160">
+<img src="apps/protein_calculator/store/en/wear/3.png" alt="The products on the watch" width="160">
+<img src="apps/protein_calculator/store/en/wear/4.png" alt="The tile of the watch" width="160">
 
 </div>
 
-## Table of contents
-
-- [Features](#features)
-- [Platforms](#platforms)
-- [Privacy](#privacy)
-- [Tech stack](#tech-stack)
-- [Project structure](#project-structure)
-- [Getting started](#getting-started)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Features
+### Features
 
 **Your day**
 - Set a daily goal in grams and see at a glance what you have eaten and what
@@ -75,6 +84,17 @@ No account, no ads, and your data stays on your phone.
   hand. The app tells you when Open Food Facts updates its values.
 - The codes scanned recently stay in a list, to save them later, and a code
   can be given to a product you already have.
+- While typing, common foods (egg, chicken, lentils...) are suggested with
+  their protein from the [Ciqual](https://ciqual.anses.fr) table of the
+  French food safety agency (Anses), and an entry can be counted in portions
+  (1 medium egg, 1 yogurt...) rather than grams.
+
+**Recipes**
+- Build a recipe from common foods, saved products or free ingredients, each
+  set in portions or grams; add an ingredient by scanning its barcode.
+- Split it into parts, weigh the cooked dish if you like, and add a part or a
+  weight to your day in a single entry.
+- Recipes sit with the products: favorite, suggestions, daily routines, watch.
 
 **Routines and reminders**
 - For a product you take every day, get a daily reminder with an *Add*
@@ -101,6 +121,8 @@ No account, no ads, and your data stays on your phone.
 - Share an image of your day, your last 7 days, a month of the calendar, the
   statistics of a period or your current streak, from the share button of
   each tab. The image is made on the phone and only goes to the app you pick.
+- At the start of a month, the app offers to share the recap of the month
+  just ended.
 
 **Hevy workouts**
 - Import the workouts exported from [Hevy](https://www.hevy.com), by sharing
@@ -127,15 +149,7 @@ following the phone, upright or sideways.
 > Protein Calculator does not give medical advice. To set a goal that suits
 > you, ask a health professional.
 
-## Platforms
-
-| Platform | Status |
-|---|---|
-| **Android** (7.0 and later) | Main platform, published on [Google Play](https://play.google.com/store/apps/details?id=arbitro.android.protein_calculator). |
-| **Wear OS** (3 and later) | Companion app for the watch, installed from Google Play along with the phone app: the day and its entries, a tile telling the progress, the creatine doses and the Hevy workouts of the day, a complication, quick additions of saved products or of protein grams, and deletions of entries, even away from the phone. The phone stays the only source of truth. |
-| **Web** | Used for development and debugging only. |
-
-## Privacy
+### Privacy
 
 Entries, products and settings stay on the device: the app needs no account
 and has no server. Only two things can leave the phone:
@@ -163,7 +177,15 @@ Hevy workouts are read from the file you share or pick, and only their date,
 name and length are kept on the phone; the watch only gets how many there are
 on the current day.
 
-The full privacy policy is in [PRIVACY.md](PRIVACY.md).
+The full privacy policy is in [PRIVACY.md](apps/protein_calculator/PRIVACY.md).
+
+## Platforms
+
+| Platform | Status |
+|---|---|
+| **Android** (7.0 and later) | Main platform, published on [Google Play](https://play.google.com/store/apps/details?id=arbitro.android.protein_calculator). |
+| **Wear OS** (3 and later) | Companion app for the watch, installed from Google Play along with the phone app: the day and its entries, a tile telling the progress, the creatine doses and the Hevy workouts of the day, a complication, quick additions of saved products or of protein grams, and deletions of entries, even away from the phone. The phone stays the only source of truth. |
+| **Web** | Used for development and debugging only. |
 
 ## Tech stack
 
@@ -182,17 +204,23 @@ The full privacy policy is in [PRIVACY.md](PRIVACY.md).
 
 | Path | Content |
 |---|---|
-| `lib/features` | Screens of the phone app: today, products, history, statistics, sharing, scan, entry form, menu, onboarding, startup error |
-| `lib/core` | Database, domain rules, statistics, Open Food Facts client, Hevy import, backups, notifications and daily routines, home screen widget, link with the watch, shared widgets |
-| `lib/l10n` | English and French translations |
-| `test` | Tests of the phone app |
-| `android/app` | Android project of the phone app |
-| `android/wear` | Wear OS watch app (Gradle module `:wear`) |
-| `android/wear/protocol` | Messages exchanged between the phone and the watch: see [PROTOCOL.md](android/wear/protocol/PROTOCOL.md) |
+| `apps/protein_calculator` | The Protein Calculator app: Flutter phone app, Wear OS watch app, store listing and release tooling |
+| `apps/protein_calculator/lib/features` | Screens of the phone app: today, products, history, statistics, sharing, scan, entry form, menu, onboarding, startup error |
+| `apps/protein_calculator/lib/core` | Database, domain rules, statistics, Open Food Facts client, Hevy import, backups, notifications and daily routines, home screen widget, link with the watch, shared widgets |
+| `apps/protein_calculator/lib/l10n` | English and French translations |
+| `apps/protein_calculator/test` | Tests of the phone app |
+| `apps/protein_calculator/android/app` | Android project of the phone app |
+| `apps/protein_calculator/android/wear` | Wear OS watch app (Gradle module `:wear`) |
+| `apps/protein_calculator/android/wear/protocol` | Messages exchanged between the phone and the watch: see [PROTOCOL.md](apps/protein_calculator/android/wear/protocol/PROTOCOL.md) |
+| `apps/protein_calculator/drift_schemas` | Saved database schemas, used to test the migrations |
+| `apps/protein_calculator/store` | Google Play listing: descriptions, screenshots of the phone and the watch, feature graphic and release notes |
+| `apps/protein_calculator/tool` | Release preparation (`prepare_release.sh`) and the rendering of the store screenshots |
+| `packages` | Packages shared by the apps in a Dart pub workspace |
 | `packages/watch_link` | Local Flutter plugin linking the phone app with the watch |
-| `drift_schemas` | Saved database schemas, used to test the migrations |
-| `store` | Google Play listing: descriptions, screenshots of the phone and the watch, feature graphic and release notes |
-| `tool` | Release preparation (`prepare_release.sh`) and the rendering of the store screenshots |
+| `packages/design` | Shared theme, fonts and widgets |
+| `packages/shared_l10n` | Translations shared by the apps |
+| `packages/food_data` | Barcodes, product names, Open Food Facts client and Ciqual common foods |
+| `packages/barcode_scanner` | The camera barcode scanner |
 
 ## Getting started
 
@@ -200,9 +228,10 @@ Requirements: Flutter 3.47.5 (stable channel), the Android SDK, and JDK 17
 for the Gradle build of the watch app.
 
 ```bash
-git clone https://github.com/ArbitroDev/ProteinCalculator.git
-cd ProteinCalculator
-flutter pub get
+git clone https://github.com/ArbitroDev/FoodAppsKit.git
+cd FoodAppsKit
+flutter pub get               # resolves the whole workspace
+cd apps/protein_calculator
 dart run build_runner build   # generates the database code
 flutter run                   # Android device or emulator
 flutter run -d chrome         # web (debug)
@@ -212,12 +241,16 @@ Debug builds are named *Protein Calculator Dev* and install next to the app
 from Google Play, with their own data. Crash reporting is off in these
 builds: see [Crash reports](CONTRIBUTING.md#crash-reports).
 
-Before opening a pull request:
+Before opening a pull request, from the repository root:
 
 ```bash
+flutter pub get
 dart format .
 flutter analyze
-flutter test
+# tests of every workspace member that has some
+for d in apps/* packages/*; do
+  if [ -d "$d/test" ]; then (cd "$d" && flutter test); fi
+done
 ```
 
 The watch app is built with Gradle, not with the Flutter tool: see

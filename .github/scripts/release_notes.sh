@@ -9,7 +9,7 @@ set -euo pipefail
 
 version="$1"
 head="${2:-HEAD}"
-repo_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-ArbitroDev/ProteinCalculator}"
+repo_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-ArbitroDev/FoodAppsKit}"
 
 previous=$(git describe --tags --abbrev=0 --match 'v*' "${head}^" 2>/dev/null || true)
 range="${previous:+${previous}..}${head}"

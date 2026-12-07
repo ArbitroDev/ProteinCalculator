@@ -3,9 +3,9 @@ include: package:flutter_lints/flutter.yaml
 
 analyzer:
   exclude:
-    - build/**
-    - android/**
-    - web/**
+    - "**/build/**"
+    - "**/android/**"
+    - "**/web/**"
   language:
     # No implicit dynamic casts, inference or raw generic types.
     strict-casts: true
