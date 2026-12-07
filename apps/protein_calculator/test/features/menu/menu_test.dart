@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
+import 'package:protein_calculator/features/menu/github_link.dart';
 
 import '../../helpers.dart';
 
@@ -373,6 +374,8 @@ void main() {
     expect(find.text('Version 1.0.0'), findsOneWidget);
     expect(find.textContaining('contributing code on GitHub'), findsOneWidget);
     expect(find.text('View the source code on GitHub'), findsOneWidget);
+    expect(sourceCodeUrl, 'https://github.com/ArbitroDev/FoodAppsKit');
+    expect(find.text('github.com/ArbitroDev/FoodAppsKit'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Open Food Facts'), 200);
     expect(find.textContaining('Open Database License (ODbL)'), findsOneWidget);
     expect(find.text('world.openfoodfacts.org'), findsOneWidget);

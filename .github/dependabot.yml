@@ -18,7 +18,8 @@ updates:
     commit-message:
       prefix: ci
 
-  # Dart and Flutter packages of pubspec.yaml, under the same rules.
+  # Dart and Flutter packages of the pubspec.yaml files of the workspace, under
+  # the same rules. The workspace root holds the single pubspec.lock.
   - package-ecosystem: pub
     directory: /
     target-branch: develop
@@ -33,14 +34,14 @@ updates:
       prefix: build
 
   # Libraries of the watch app and of its link with the phone app
-  # (android/gradle/libs.versions.toml), under the same rules. Gradle itself
+  # (apps/protein_calculator/android/gradle/libs.versions.toml), under the same rules. Gradle itself
   # (its wrapper), the Gradle plugins and the libraries of the phone app
   # follow the versions set by Flutter: they are left out, and updated by
   # hand, together, as the Android Gradle plugin only works with some
   # versions of Gradle. The newest AndroidX versions may need a newer
   # Android Gradle plugin: the automated checks tell.
   - package-ecosystem: gradle
-    directory: /android
+    directory: /apps/protein_calculator/android
     target-branch: develop
     schedule:
       interval: weekly

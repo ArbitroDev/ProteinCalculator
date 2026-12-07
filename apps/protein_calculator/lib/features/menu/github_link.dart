@@ -6,7 +6,7 @@ import 'package:protein_calculator/l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Address of the public source code repository.
-const sourceCodeUrl = 'https://github.com/ArbitroDev/ProteinCalculator';
+const sourceCodeUrl = 'https://github.com/ArbitroDev/FoodAppsKit';
 
 /// GitHub mark, from GitHub's Octicons (MIT license).
 const _githubMark =

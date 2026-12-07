@@ -61,12 +61,12 @@ jobs:
       - name: Read the version
         id: version
         run: |
-          version=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *//')
+          version=$(grep -E '^version:' apps/protein_calculator/pubspec.yaml | sed -E 's/version: *//')
           name=${version%%+*}
           echo "full=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$name" >> "$GITHUB_OUTPUT"
           if git rev-parse "v$name" >/dev/null 2>&1; then
-            echo "::error::Tag v$name already exists: increase the version in pubspec.yaml."
+            echo "::error::Tag v$name already exists: increase the version in apps/protein_calculator/pubspec.yaml."
             exit 1
           fi
 
@@ -85,6 +85,7 @@ jobs:
         run: flutter pub get
 
       - name: Generate code
+        working-directory: apps/protein_calculator
         run: dart run build_runner build
 
       - name: Set up signing and crash reporting
@@ -95,6 +96,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
+          cd apps/protein_calculator
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload.jks
           {
             echo "storeFile=upload.jks"
@@ -105,13 +107,14 @@ jobs:
           jq -n --arg dsn "$SENTRY_DSN" '{SENTRY_DSN: $dsn}' > sentry.json
 
       - name: Build the app bundle
+        working-directory: apps/protein_calculator
         run: flutter build appbundle --release --dart-define-from-file=sentry.json
 
-      # Same signing key and version as the phone app, see android/wear. The
+      # Same signing key and version as the phone app, see apps/protein_calculator/android/wear. The
       # Flutter tool leaves it out of its builds: Gradle builds it. Built
       # before any upload, so that a failure stops the release first.
       - name: Build the app bundle of the watch app
-        working-directory: android
+        working-directory: apps/protein_calculator/android
         run: ./gradlew --no-daemon :wear:bundleRelease
 
       - name: Upload to Google Play (${{ inputs.track }})
@@ -119,14 +122,14 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: arbitro.android.protein_calculator
-          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          releaseFiles: apps/protein_calculator/build/app/outputs/bundle/release/app-release.aab
           tracks: ${{ inputs.track }}
           status: completed
           # whatsnew-fr-FR and whatsnew-en-US, written before the release.
-          whatsNewDirectory: store/whatsnew
+          whatsNewDirectory: apps/protein_calculator/store/whatsnew
           # Lets Google Play read the stack traces of the Android code,
           # shrunk by R8 in release builds.
-          mappingFile: build/app/outputs/mapping/release/mapping.txt
+          mappingFile: apps/protein_calculator/build/app/outputs/mapping/release/mapping.txt
 
       # The dedicated track of Wear OS, wear:alpha or wear:production, in
       # the same Google Play app. If this upload fails after the one of the
@@ -139,18 +142,18 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: arbitro.android.protein_calculator
-          releaseFiles: build/wear/outputs/bundle/release/wear-release.aab
+          releaseFiles: apps/protein_calculator/build/wear/outputs/bundle/release/wear-release.aab
           tracks: wear:${{ inputs.track }}
           status: completed
-          whatsNewDirectory: store/whatsnew
-          mappingFile: build/wear/outputs/mapping/release/mapping.txt
+          whatsNewDirectory: apps/protein_calculator/store/whatsnew
+          mappingFile: apps/protein_calculator/build/wear/outputs/mapping/release/mapping.txt
 
       - name: Keep the bundle of the watch app
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wear-release
-          path: build/wear/outputs/bundle/release/wear-release.aab
+          path: apps/protein_calculator/build/wear/outputs/bundle/release/wear-release.aab
           retention-days: 7
           if-no-files-found: ignore
 
@@ -173,4 +176,6 @@ jobs:
 
       - name: Remove the signing files
         if: always()
-        run: rm -f android/app/upload.jks android/key.properties sentry.json
+        run: |
+          cd apps/protein_calculator
+          rm -f android/app/upload.jks android/key.properties sentry.json

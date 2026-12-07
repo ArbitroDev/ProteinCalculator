@@ -37,19 +37,25 @@ jobs:
           fetch-depth: 0
 
       - name: Check the version
+        env:
+          APP_DIR: apps/protein_calculator
         run: bash .github/scripts/check_version.sh
 
       - name: Check the What's new texts of Google Play
+        env:
+          APP_DIR: apps/protein_calculator
         run: bash .github/scripts/check_whats_new.sh
 
       - name: Preview the changelog
+        env:
+          APP_DIR: apps/protein_calculator
         run: |
-          version=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *//; s/\+.*//')
+          version=$(grep -E '^version:' "$APP_DIR/pubspec.yaml" | sed -E 's/version: *//; s/\+.*//')
           {
             bash .github/scripts/release_notes.sh "$version"
             echo
             echo "### What's new on Google Play"
-            for file in store/whatsnew/whatsnew-*; do
+            for file in "$APP_DIR"/store/whatsnew/whatsnew-*; do
               echo
               echo "**${file#*whatsnew-}**"
               echo

@@ -4,12 +4,15 @@
 # phone and of the watch, lays out the images of the Google Play listing and
 # checks its texts. What is left to write by hand comes last.
 #
-# Usage, from the root of the repository: tool/prepare_release.sh 1.4.0
+# Usage, from anywhere: apps/protein_calculator/tool/prepare_release.sh 1.4.0
+# The script works in the folder of the app, apps/protein_calculator.
 # Needs Flutter, the Android SDK and Python with Pillow (pip install pillow).
 set -euo pipefail
 
+cd "$(dirname "$0")/.."
+
 if [[ $# -ne 1 || ! "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "usage: tool/prepare_release.sh <version>, as in 1.4.0" >&2
+  echo "usage: apps/protein_calculator/tool/prepare_release.sh <version>, as in 1.4.0" >&2
   exit 2
 fi
 name=$1
@@ -45,15 +48,15 @@ echo "== Images of the Google Play listing"
 python tool/store_screenshots/compose.py
 
 echo "== Texts of the Google Play listing"
-python .github/scripts/update_store_listing.py --plan
+python ../../.github/scripts/update_store_listing.py --plan
 
 cat <<EOF
 
 Left to do by hand, before the pull request of release/$name against develop:
-- store/whatsnew/whatsnew-fr-FR and whatsnew-en-US: what is new for users,
+- apps/protein_calculator/store/whatsnew/whatsnew-fr-FR and whatsnew-en-US: what is new for users,
   500 characters at most;
-- store/fr and store/en: the descriptions, if the new features belong there;
-- README.md: the features;
-- a look at the images in store/, then a commit and the pull request.
+- apps/protein_calculator/store/fr and store/en: the descriptions, if the new features belong there;
+- README.md (at the root): the features;
+- a look at the images in apps/protein_calculator/store/, then a commit and the pull request.
 Then run the Release workflow from main: production also sends the listing.
 EOF

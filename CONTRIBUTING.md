@@ -20,6 +20,10 @@ request.
    - `flutter analyze` reports no issues;
    - `flutter test` passes;
    - the code is formatted with `dart format .`.
+
+   The repository is a Dart workspace: run `flutter pub get`, `dart format .`
+   and `flutter analyze` at the repository root (they cover the apps and the
+   packages), and `flutter test` from `apps/protein_calculator`.
 4. Open a pull request **against `develop`** and check the CLA box in the
    template.
 
@@ -47,32 +51,33 @@ all checks pass.
   (`v1.2.3`). A version goes to one track only: Google Play refuses a
   bundle whose version code it already has, so a version tested in `alpha`
   goes to production from the Google Play Console. The version in
-  `pubspec.yaml` must therefore be increased in `develop` before each
+  `apps/protein_calculator/pubspec.yaml` must therefore be increased in `develop` before each
   release; its build number must stay below `wear.versionCodeOffset`,
   which the version code of the watch app adds to it.
 - The publishing job uses the `release` environment of the repository: its
   secrets (signing key, Google Play service account, Sentry address) are
   stored there only, and each release waits for the maintainer's approval.
 - A release is prepared on a branch `release/<version>`, from `develop`:
-  `tool/prepare_release.sh <version>` sets the version, renders the
+  `apps/protein_calculator/tool/prepare_release.sh <version>` sets the version, renders the
   screenshots of the phone and of the watch, lays out the images of the
-  Google Play listing in `store` and checks its texts. The What's new texts,
+  Google Play listing in `apps/protein_calculator/store` and checks its texts. The What's new texts,
   the descriptions of the listing and the features of the README are then
   written by hand; the branch goes to `develop` in a pull request, then
   `develop` to `main`.
 - Each release needs its **What's new** texts for Google Play, written for
-  users in `store/whatsnew/whatsnew-fr-FR` and `whatsnew-en-US` (500
+  users in `apps/protein_calculator/store/whatsnew/whatsnew-fr-FR` and `whatsnew-en-US` (500
   characters at most). The release pull request checks them and previews
   the changelog.
 - The full changelog of the GitHub release is generated from the commit
   titles since the previous version: keep them meaningful.
-- The Google Play listing comes from the `store` folder: for each language
+- The Google Play listing comes from the `apps/protein_calculator/store` folder: for each language
   (`fr`, `en`), `title.txt`, `short_description.txt`, `full_description.txt`,
   `feature-graphic.png`, `screenshots/<n>.png` and `wear/<n>.png`, with
-  `icon-512.png` for both. `python tool/store_screenshots/compose.py` writes
-  the images, in place of the previous ones. The **Store listing** workflow,
-  run by hand, sends them to Google Play and replaces the listing shown, as a
-  release to production does; its dry run checks it without publishing.
+  `icon-512.png` for both. `python tool/store_screenshots/compose.py`, run from
+  `apps/protein_calculator`, writes the images, in place of the previous ones.
+  The **Store listing** workflow, run by hand, sends them to Google Play and
+  replaces the listing shown, as a release to production does; its dry run
+  checks it without publishing.
 
 ### Actions used by the workflows
 
@@ -88,10 +93,10 @@ merging one, the maintainer:
   official repository of the action, not a commit from a fork.
 
 Dependabot does the same for the Dart and Flutter packages of
-`pubspec.yaml`, in a separate weekly pull request: the maintainer reads the
+the `pubspec.yaml` files, in a separate weekly pull request: the maintainer reads the
 changelog of each package before merging, and the automated checks run on
 the updated packages. A third weekly pull request updates the libraries of
-the watch app (`android/gradle/libs.versions.toml`), under the same rules.
+the watch app (`apps/protein_calculator/android/gradle/libs.versions.toml`), under the same rules.
 Gradle itself (its wrapper) and the Gradle plugins follow the versions set by
 Flutter: they are updated by hand, together, as the Android Gradle plugin only
 works with some versions of Gradle. They follow the versions of the project
@@ -127,11 +132,15 @@ Generated files are not committed. After cloning or pulling, run:
 
 ```bash
 flutter pub get
+cd apps/protein_calculator
 dart run build_runner build
 ```
 
-`flutter pub get` generates the localizations, `build_runner` generates the
-database code (`*.g.dart`).
+The repository is a Dart workspace: `flutter pub get` at the root resolves the
+phone app and the local packages together. `flutter pub get` generates the
+localizations, `build_runner` (run in the folder of the app) generates the
+database code (`*.g.dart`). The other commands of the phone app, such as
+`flutter run` or `flutter build`, also run from `apps/protein_calculator`.
 
 ## Wear OS watch app
 
@@ -142,10 +151,10 @@ deletes entries of the day. It lives in the same repository:
 
 | Path | Content |
 |---|---|
-| `android/wear` | The watch app: screens, tile, complication (Gradle module `:wear`) |
-| `android/wear/protocol` | The messages exchanged with the phone, used by both apps: see [PROTOCOL.md](android/wear/protocol/PROTOCOL.md) |
+| `apps/protein_calculator/android/wear` | The watch app: screens, tile, complication (Gradle module `:wear`) |
+| `apps/protein_calculator/android/wear/protocol` | The messages exchanged with the phone, used by both apps: see [PROTOCOL.md](apps/protein_calculator/android/wear/protocol/PROTOCOL.md) |
 | `packages/watch_link` | Local Flutter plugin of the phone app: sends the day to the watch and answers it, even when the app is closed |
-| `lib/core/watch` | Dart side of the phone app: the state of the day, the additions and deletions of the watch |
+| `apps/protein_calculator/lib/core/watch` | Dart side of the phone app: the state of the day, the additions and deletions of the watch |
 
 The two apps only talk to each other when the devices are nearby
 (Bluetooth or the same Wi-Fi network), through the `MessageClient` of the
@@ -154,17 +163,18 @@ Google servers, and never give the watch app the Internet permission.
 
 ### Building and checking
 
-The watch app shares the Gradle build of the phone app, in `android/`. The
+The watch app shares the Gradle build of the phone app, in `apps/protein_calculator/android/`. The
 Flutter tool leaves it out of its own builds (`flutter run`,
 `flutter build`): build it with its own Gradle tasks. After cloning, let
 Flutter set up the Gradle files once (no app is built):
 
 ```bash
 flutter pub get
+cd apps/protein_calculator
 flutter build apk --config-only
 ```
 
-Then, from `android/`:
+Then, from `apps/protein_calculator/android/`:
 
 ```bash
 ./gradlew :wear:compileDebugKotlin :wear:lintDebug
@@ -181,15 +191,16 @@ application id `arbitro.android.protein_calculator.dev` and the name
 *Protein Calculator Dev*: they install next to the apps from Google Play,
 with data of their own, and link with each other. Release builds keep
 `arbitro.android.protein_calculator`. A profile build is the light one to
-try on a phone:
+try on a phone, built from `apps/protein_calculator`:
 
 ```bash
 flutter build apk --profile --split-per-abi --target-platform android-arm64
 ```
 
-The watch app takes the version of `pubspec.yaml`; its version code is the
+The watch app takes the version of `apps/protein_calculator/pubspec.yaml`; its version code is the
 one of the phone app plus `wear.versionCodeOffset`
-(`android/gradle.properties`), as Google Play needs a different one for each app bundle. Both apps must be
+(`apps/protein_calculator/android/gradle.properties`), as Google Play needs a
+different one for each app bundle. Both apps must be
 signed with the same key, or Google Play services do not link them: debug
 builds of the same computer are.
 
@@ -206,15 +217,15 @@ The phone and the watch must be paired:
 3. After the emulators restart, link them again:
    `adb -s <phone> forward tcp:5601 tcp:5601`.
 
-Run the phone app with `flutter run -d <phone>` and install the watch app
-with `ANDROID_SERIAL=<watch> ./gradlew :wear:installDebug`. To try the watch
+Run the phone app with `flutter run -d <phone>` (from `apps/protein_calculator`) and
+install the watch app with `ANDROID_SERIAL=<watch> ./gradlew :wear:installDebug`. To try the watch
 out of range, turn on airplane mode on the watch emulator.
 
 ### Changing the messages
 
 Any change of the messages between the two apps goes into
-`android/wear/protocol`, with a new version in `WatchProtocol.VERSION` and
-in [PROTOCOL.md](android/wear/protocol/PROTOCOL.md): a phone and a watch of
+`apps/protein_calculator/android/wear/protocol`, with a new version in `WatchProtocol.VERSION` and
+in [PROTOCOL.md](apps/protein_calculator/android/wear/protocol/PROTOCOL.md): a phone and a watch of
 different versions must never read a message the wrong way. The phone keeps
 reading the additions and deletions of every earlier version, so none
 waiting on a watch is ever lost.
@@ -227,7 +238,8 @@ build time. Without it, crash reporting is left out entirely and the option
 does not show in the app, which is the case for the automated checks and for
 contributions. You do not need a DSN to work on the app.
 
-Release builds read it from a local `sentry.json` file, ignored by git:
+Release builds read it from a local `sentry.json` file, ignored by git, in
+`apps/protein_calculator`:
 
 ```bash
 flutter build apk --release --dart-define-from-file=sentry.json
@@ -239,25 +251,27 @@ flutter build apk --release --dart-define-from-file=sentry.json
 
 Never commit a DSN. Reports must hold no personal data: keep
 `sendDefaultPii` off and never attach entries, products or the goal to an
-event (`lib/core/crash_reporting.dart`).
+event (`apps/protein_calculator/lib/core/crash_reporting.dart`).
 
 ## Database changes
 
 The local database uses [Drift](https://drift.simonbinder.eu). When changing
 its schema:
 
-1. Increase `schemaVersion` in `lib/core/database/app_database.dart` and write
-   the migration.
-2. Run `dart run drift_dev make-migrations`: it saves the new schema in
-   `drift_schemas/` and generates tests checking that existing data survives
+1. Increase `schemaVersion` in
+   `apps/protein_calculator/lib/core/database/app_database.dart` and write the
+   migration.
+2. Run `dart run drift_dev make-migrations` in `apps/protein_calculator`: it saves
+   the new schema in `apps/protein_calculator/drift_schemas/` and generates tests checking that existing data survives
    the migration.
 3. Make sure these tests pass. A schema change without migration tests will
    not be merged.
 
 The web version, used for development, runs the database with two files
-committed in `web/`: `sqlite3.wasm` and `drift_worker.js`. They must match
-the versions of the `sqlite3` and `drift` packages in `pubspec.lock`. When
-upgrading these packages, replace them with the files of the same versions:
+committed in `apps/protein_calculator/web/`: `sqlite3.wasm` and `drift_worker.js`. They must match
+the versions of the `sqlite3` and `drift` packages in `pubspec.lock` (at the
+root of the repository). When upgrading these packages, replace them with the files of the same
+versions:
 `sqlite3.wasm` from the
 [sqlite3 releases](https://github.com/simolus3/sqlite3.dart/releases) and
 `drift_worker.js` from the
@@ -285,16 +299,18 @@ upgrading these packages, replace them with the files of the same versions:
 ## Errors
 
 Run every change made by the user (saving, deleting, importing...) through
-`runUserAction` (`lib/core/widgets/user_action.dart`): a failure is reported
+`runUserAction` (`apps/protein_calculator/lib/core/widgets/user_action.dart`): a failure is reported
 and the user is told, and the screen never stays stuck waiting. Deleting the
 rows of a list with undo goes through `SwipeToDelete` and `UndoableDeletion`
-(`lib/core/widgets/swipe_to_delete.dart`).
+(`apps/protein_calculator/lib/core/widgets/swipe_to_delete.dart`).
 
 ## Translations
 
 The app is available in French and English. User-facing text lives in
-`lib/l10n/app_fr.arb` (reference file) and `lib/l10n/app_en.arb`: every key
+`apps/protein_calculator/lib/l10n/app_fr.arb` (reference file) and
+`apps/protein_calculator/lib/l10n/app_en.arb`: every key
 must exist in both files. Never hard-code user-facing text in widgets.
 
-The texts of the watch app live in `android/wear/src/main/res/values/strings.xml`
+The texts of the watch app live in
+`apps/protein_calculator/android/wear/src/main/res/values/strings.xml`
 (English) and `values-fr/strings.xml` (French), with the same rule.

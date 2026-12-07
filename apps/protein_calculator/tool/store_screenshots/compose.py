@@ -1,8 +1,8 @@
 """Lays out the Google Play images from the raw screenshots.
 
-Run from the root of the repository, after
+Run from apps/protein_calculator, after
     flutter test tool/store_screenshots --update-goldens
-and, from android/, for the watch app:
+and, from apps/protein_calculator/android, for the watch app:
     ./gradlew :wear:testDebugUnitTest -PstoreScreenshots --tests '*StoreScreenshotsTest'
 with:
     python tool/store_screenshots/compose.py

@@ -4,7 +4,10 @@
 # previous version is allowed, such as a short "Improvements and fixes".
 set -euo pipefail
 
-dir=store/whatsnew
+# The app whose texts are checked, relative to the root of the repository.
+APP_DIR=${APP_DIR:-apps/protein_calculator}
+
+dir=${APP_DIR}/store/whatsnew
 languages=(fr-FR en-US)
 max_length=500
 errors=0

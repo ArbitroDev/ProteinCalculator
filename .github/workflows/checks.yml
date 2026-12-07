@@ -31,6 +31,7 @@ jobs:
         run: flutter pub get
 
       - name: Generate code
+        working-directory: apps/protein_calculator
         run: dart run build_runner build
 
       - name: Check formatting
@@ -39,8 +40,14 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      # Every member of the workspace that has tests, stopping at the first
+      # one that fails.
       - name: Test
-        run: flutter test
+        run: |
+          set -e
+          for d in apps/* packages/*; do
+            if [ -d "$d/test" ]; then (cd "$d" && flutter test); fi
+          done
 
   watch:
     name: Watch app
@@ -66,10 +73,12 @@ jobs:
       # The lint of the phone app compiles its Dart code, which needs the
       # code drift generates.
       - name: Generate code
+        working-directory: apps/protein_calculator
         run: dart run build_runner build
 
       # Writes the Gradle wrapper and local.properties, without building.
       - name: Set up the Gradle build
+        working-directory: apps/protein_calculator
         run: flutter build apk --config-only
 
       # The watch app, the messages it exchanges with the phone, and the
@@ -77,7 +86,7 @@ jobs:
       # the shrunk app still works with its libraries. Then the Android code
       # of the phone app: its widget and the files shared to it.
       - name: Lint, test and build the watch app, lint the phone app
-        working-directory: android
+        working-directory: apps/protein_calculator/android
         run: >-
           ./gradlew --no-daemon
           :wear:protocol:test
