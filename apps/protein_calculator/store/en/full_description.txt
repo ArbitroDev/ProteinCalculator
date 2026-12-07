@@ -4,6 +4,10 @@ You set a daily goal in grams, then add what you eat during the day. For each fo
 
 Foods you eat often can be saved as products. You find them in a list, or as suggestions while typing their name, and add them without typing everything again. A product can be set as your favorite to add it straight from the main screen. You can also save an entry as a product when adding or editing it, or long press a product to create a new one from it.
 
+When you type the name of a common food (egg, chicken, lentils…), the app suggests it with its protein content, taken from the Ciqual table of the French food safety agency (Anses), and you can count in portions (1 medium egg, 1 yogurt…) rather than grams.
+
+A recipe gathers several ingredients into one dish: common foods, your products or free ingredients, also added by scanning their barcode. Split it into parts, then add a part or a weight to your day in a single entry.
+
 The history keeps each day with its total, and the detail of what you ate in the morning, afternoon and evening. An entry can be edited or deleted at any time.
 
 A day starts at 3 a.m.: what you eat after midnight counts for the day before.
@@ -14,7 +18,7 @@ The Statistics tab sums up a week, a month or a year: your daily average against
 
 Training with Hevy? Import your workouts from the file Hevy exports: your workout days show in the history, the calendar, the statistics and on your watch. Only the date, the name and the length of each workout are kept, on your phone.
 
-Share your day, your statistics, your month or your streak as an image, from the share button of each tab.
+Share your day, your statistics, your month or your streak as an image, from the share button of each tab. At the start of a month, the app offers to share the recap of the month just ended.
 
 The "Today's goal" widget shows your progress on the home screen of your phone.
 

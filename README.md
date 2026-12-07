@@ -84,6 +84,17 @@ No account, no ads, and your data stays on your phone.
   hand. The app tells you when Open Food Facts updates its values.
 - The codes scanned recently stay in a list, to save them later, and a code
   can be given to a product you already have.
+- While typing, common foods (egg, chicken, lentils...) are suggested with
+  their protein from the [Ciqual](https://ciqual.anses.fr) table of the
+  French food safety agency (Anses), and an entry can be counted in portions
+  (1 medium egg, 1 yogurt...) rather than grams.
+
+**Recipes**
+- Build a recipe from common foods, saved products or free ingredients, each
+  set in portions or grams; add an ingredient by scanning its barcode.
+- Split it into parts, weigh the cooked dish if you like, and add a part or a
+  weight to your day in a single entry.
+- Recipes sit with the products: favorite, suggestions, daily routines, watch.
 
 **Routines and reminders**
 - For a product you take every day, get a daily reminder with an *Add*
@@ -110,6 +121,8 @@ No account, no ads, and your data stays on your phone.
 - Share an image of your day, your last 7 days, a month of the calendar, the
   statistics of a period or your current streak, from the share button of
   each tab. The image is made on the phone and only goes to the app you pick.
+- At the start of a month, the app offers to share the recap of the month
+  just ended.
 
 **Hevy workouts**
 - Import the workouts exported from [Hevy](https://www.hevy.com), by sharing

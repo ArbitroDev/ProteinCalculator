@@ -3,7 +3,7 @@ description: "Daily protein intake tracker."
 publish_to: 'none'
 resolution: workspace
 
-version: 1.6.2+18
+version: 1.7.0+19
 
 environment:
   sdk: ^3.13.0
