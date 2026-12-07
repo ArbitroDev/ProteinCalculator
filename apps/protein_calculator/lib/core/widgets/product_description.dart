@@ -1,8 +1,8 @@
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 

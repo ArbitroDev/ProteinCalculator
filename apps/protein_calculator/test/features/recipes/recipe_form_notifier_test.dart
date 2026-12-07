@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_data/common_foods.dart';
+import 'package:food_data/open_food_facts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
@@ -10,9 +12,7 @@ import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
-import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/food_facts/product_lookup.dart';
-import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_notifier.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
@@ -46,6 +46,7 @@ void main() {
         openFoodFactsProvider.overrideWithValue(
           OpenFoodFacts(
             MockClient((_) async => foodFacts()),
+            appName: 'ProteinCalculator',
             appVersion: Future.value('1.3.0'),
           ),
         ),

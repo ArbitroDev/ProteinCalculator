@@ -4,6 +4,7 @@ import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/hevy/hevy_import.dart';
 import 'package:protein_calculator/core/hevy/hevy_import_flow.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 import '../database/test_database.dart';
 
@@ -25,7 +26,10 @@ void main() {
 
   Future<void> pumpPage(WidgetTester tester) => tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        ...AppLocalizations.localizationsDelegates,
+        SharedLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Builder(

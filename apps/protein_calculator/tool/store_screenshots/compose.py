@@ -16,8 +16,8 @@ import re
 
 from PIL import Image, ImageDraw, ImageFont
 
-SAIRA = 'assets/fonts/SairaSemiCondensed-ExtraBold.ttf'
-OUTFIT = 'assets/fonts/Outfit-Medium.ttf'
+SAIRA = '../../packages/design/assets/fonts/SairaSemiCondensed-ExtraBold.ttf'
+OUTFIT = '../../packages/design/assets/fonts/Outfit-Medium.ttf'
 ICON = 'assets/branding/play-store-icon-512.png'
 COBALT = (45, 63, 224)
 MARINE = (16, 20, 46)

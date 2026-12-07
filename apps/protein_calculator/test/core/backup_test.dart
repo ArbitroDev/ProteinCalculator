@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_data/food_facts.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/backup.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/scans_dao.dart';
@@ -11,8 +13,7 @@ import 'package:protein_calculator/core/domain/day_slot.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
-import 'package:protein_calculator/core/food_facts/food_facts.dart';
+import 'package:protein_calculator/core/food_facts/food_facts_scan.dart';
 
 import '../helpers.dart';
 

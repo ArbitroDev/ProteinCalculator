@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/open_food_facts.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:protein_calculator/core/background_changes.dart';
@@ -14,7 +15,6 @@ import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/day_progress.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
-import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/food_facts/product_lookup.dart';
 
 /// The app database, opened in `main` before the first frame.
@@ -274,6 +274,7 @@ final openFoodFactsProvider = Provider<OpenFoodFacts>((ref) {
   ref.onDispose(client.close);
   return OpenFoodFacts(
     client,
+    appName: 'ProteinCalculator',
     appVersion: ref.watch(appVersionProvider.future),
   );
 });

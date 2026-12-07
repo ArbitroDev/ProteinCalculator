@@ -1,12 +1,13 @@
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/material.dart';
 import 'package:protein_calculator/app.dart';
 import 'package:protein_calculator/core/backup.dart';
 import 'package:protein_calculator/core/database/database_file.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/pick_backup.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Shown instead of the app when its data cannot be read at launch: the
 /// user can try again, or start over from a backup.
@@ -30,7 +31,10 @@ class StartupErrorApp extends StatelessWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        ...AppLocalizations.localizationsDelegates,
+        SharedLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveLocale,
       home: _StartupErrorPage(onRetry: onRetry, onRestore: onRestore),
@@ -72,10 +76,11 @@ class _StartupErrorPageState extends State<_StartupErrorPage> {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     setState(() => _busy = true);
     final started = await runUserAction(
       messenger,
-      l10n,
+      shared,
       () => attempt(messenger, l10n),
     );
     if (!mounted) return;

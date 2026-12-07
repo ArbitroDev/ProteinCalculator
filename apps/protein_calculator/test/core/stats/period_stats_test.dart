@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/entries_dao.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/stats/period_stats.dart';
 import 'package:protein_calculator/core/stats/stats_period.dart';
 

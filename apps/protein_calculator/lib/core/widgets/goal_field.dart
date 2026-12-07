@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
+import 'package:food_data/grams.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/grams_input_formatter.dart';

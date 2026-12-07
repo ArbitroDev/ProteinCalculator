@@ -3,13 +3,14 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_data/food_facts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
-import 'package:protein_calculator/core/food_facts/food_facts.dart';
+import 'package:protein_calculator/core/food_facts/food_facts_scan.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
 import 'package:protein_calculator/core/widgets/recipe_icon.dart';
@@ -280,11 +281,11 @@ void main() {
       final name = tester.widget<TextField>(
         find.widgetWithText(TextField, 'Nutella'),
       );
-      expect(name.decoration!.fillColor, AppColors.light.scanSurface);
+      expect(name.decoration!.fillColor, AppColors.baseLight.scanSurface);
       final consumed = tester.widget<TextField>(
         find.widgetWithText(TextField, '15'),
       );
-      expect(consumed.decoration!.fillColor, AppColors.light.scanSurface);
+      expect(consumed.decoration!.fillColor, AppColors.baseLight.scanSurface);
 
       await tester.enterText(
         find.widgetWithText(TextField, 'Nutella'),

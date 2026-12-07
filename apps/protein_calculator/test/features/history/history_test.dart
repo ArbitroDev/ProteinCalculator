@@ -290,13 +290,13 @@ void main() {
         (widget) =>
             widget is Material &&
             widget.shape is CircleBorder &&
-            widget.color == AppColors.creatine,
+            widget.color == ProteinColors.creatine,
       );
       final reachedDays = find.byWidgetPredicate(
         (widget) =>
             widget is Material &&
             widget.shape is CircleBorder &&
-            widget.color == AppColors.light.accent,
+            widget.color == AppTheme.lightColors.accent,
       );
       final goalMark = find.byWidgetPredicate(
         (widget) => widget is Icon && widget.icon == LucideIcons.circleCheck,
@@ -398,7 +398,7 @@ void main() {
 
     /// Days of the calendar filled with the color of the Hevy workouts.
     Finder workoutDays(WidgetTester tester) {
-      final hevy = AppColors.of(tester.element(months)).hevy;
+      final hevy = ProteinColors.of(tester.element(months)).hevy;
       return find.byWidgetPredicate(
         (widget) =>
             widget is Material &&
@@ -521,7 +521,7 @@ void main() {
           (widget) =>
               widget is Material &&
               widget.shape is CircleBorder &&
-              widget.color == AppColors.light.accent,
+              widget.color == AppTheme.lightColors.accent,
         ),
         findsNothing,
       );

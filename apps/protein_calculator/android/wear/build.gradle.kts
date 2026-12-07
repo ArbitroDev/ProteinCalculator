@@ -81,8 +81,8 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
-    // The fonts of the phone app, and their licenses.
-    sourceSets["main"].assets.srcDir("../../assets/fonts")
+    // The fonts of the apps, from the design package, and their licenses.
+    sourceSets["main"].assets.srcDir("../../../../packages/design/assets/fonts")
 }
 
 kotlin {

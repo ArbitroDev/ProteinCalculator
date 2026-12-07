@@ -22,6 +22,7 @@ class StackedBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final total = bySlot.values.sum;
     final filled = goal <= 0 ? 1.0 : min(total, goal) / goal;
 
@@ -30,7 +31,7 @@ class StackedBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(height / 2),
         child: Container(
           height: height,
-          color: colors.shakerInside,
+          color: proteinColors.shakerInside,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth * filled;
@@ -44,7 +45,7 @@ class StackedBar extends StatelessWidget {
                     Container(
                       width: total == 0 ? 0 : width * bySlot[slot]! / total,
                       decoration: BoxDecoration(
-                        color: colors.slot(slot),
+                        color: proteinColors.slot(slot),
                         border: index == 0
                             ? null
                             : Border(

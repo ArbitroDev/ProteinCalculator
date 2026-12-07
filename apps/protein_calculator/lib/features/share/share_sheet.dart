@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:design/widgets/pill_tabs.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -8,10 +10,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/pill_tabs.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Side of a tile, in logical pixels.
 const shareTileSize = 360.0;
@@ -141,7 +142,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
   set _options(ShareOptions options) => _optionsOf[_index] = options;
 
   Future<void> _share() async {
-    final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final share = ref.read(shareImageProvider);
     final box = _buttonKey.currentContext?.findRenderObject() as RenderBox?;
@@ -150,7 +151,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         : box.localToGlobal(Offset.zero) & box.size;
     setState(() => _sharing = true);
     try {
-      await runUserAction(messenger, l10n, () async {
+      await runUserAction(messenger, shared, () async {
         final png = await captureTile(_tileKey);
         await share(png, '${_choice.fileName(_options)}.png', origin);
         widget.onShared?.call();
@@ -335,7 +336,15 @@ class ShareTileChristmas extends InheritedWidget {
 /// Colors of the tiles: the light ones whatever the theme, red for
 /// Christmas, see [ShareTileChristmas].
 AppColors shareTileColors(BuildContext context) =>
-    ShareTileChristmas.of(context) ? AppColors.christmasLight : AppColors.light;
+    ShareTileChristmas.of(context)
+    ? AppTheme.christmasLightColors
+    : AppTheme.lightColors;
+
+/// Colors of the tiles that are the app's own, as [shareTileColors].
+ProteinColors shareTileProteinColors(BuildContext context) =>
+    ShareTileChristmas.of(context)
+    ? ProteinColors.christmasLight
+    : ProteinColors.light;
 
 /// The square every tile is drawn in: the light colors whatever the theme,
 /// no text scaling nor animation, and the logo with the name of the app at
@@ -426,10 +435,11 @@ class _Signature extends StatelessWidget {
         Text(
           l10n.appTitle,
           style: TextStyle(
-            fontFamily: 'Outfit',
+            fontFamily: bodyFont,
+            package: 'design',
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: color ?? AppColors.light.textSecondary,
+            color: color ?? AppColors.baseLight.textSecondary,
           ),
         ),
       ],

@@ -1,3 +1,7 @@
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/empty_state.dart';
+import 'package:design/widgets/pill_tabs.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,18 +14,15 @@ import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
-import 'package:protein_calculator/core/widgets/empty_state.dart';
 import 'package:protein_calculator/core/widgets/hevy_mark.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
-import 'package:protein_calculator/core/widgets/pill_tabs.dart';
 import 'package:protein_calculator/core/widgets/stacked_bar.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/features/history/calendar_view.dart';
 import 'package:protein_calculator/features/share/share_choices.dart';
 import 'package:protein_calculator/features/share/share_sheet.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// History tab: every day with entries, most recent first, or a calendar
 /// of the days. The view chosen is remembered, the list by default.
@@ -31,6 +32,7 @@ class HistoryPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final view = ref.watch(historyViewProvider).value ?? HistoryView.list;
 
     return Scaffold(
@@ -61,7 +63,7 @@ class HistoryPage extends ConsumerWidget {
                 selected: view,
                 onChanged: (value) => runUserAction(
                   ScaffoldMessenger.of(context),
-                  l10n,
+                  shared,
                   () => ref
                       .read(databaseProvider)
                       .settingsDao

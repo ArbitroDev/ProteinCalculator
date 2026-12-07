@@ -10,16 +10,20 @@ import 'package:protein_calculator/core/widgets/locale_name.dart';
 
 /// Color of a bar of [grams] towards [goal], as the calendar colors the
 /// days, on a card.
-Color progressColor(double grams, double? goal, AppColors colors) =>
-    switch (DayProgress.of(grams, goal ?? 0)) {
-      DayProgress.none => colors.divider,
-      DayProgress.low => Color.alphaBlend(
-        colors.accent.withValues(alpha: 0.3),
-        colors.surface,
-      ),
-      DayProgress.half => colors.progressHalf,
-      DayProgress.reached => colors.accent,
-    };
+Color progressColor(
+  double grams,
+  double? goal,
+  AppColors colors,
+  ProteinColors proteinColors,
+) => switch (DayProgress.of(grams, goal ?? 0)) {
+  DayProgress.none => colors.divider,
+  DayProgress.low => Color.alphaBlend(
+    colors.accent.withValues(alpha: 0.3),
+    colors.surface,
+  ),
+  DayProgress.half => proteinColors.progressHalf,
+  DayProgress.reached => colors.accent,
+};
 
 /// A card of the statistics tab, with its [title].
 class StatsCard extends StatelessWidget {
@@ -310,7 +314,12 @@ class _StatsBarChartState extends State<StatsBarChart> {
     final grams = bar.grams;
     // Not counted: to come, or before the app was used.
     if (grams == null) return const SizedBox.shrink();
-    final color = progressColor(grams, bar.goal ?? widget.goal, colors);
+    final color = progressColor(
+      grams,
+      bar.goal ?? widget.goal,
+      colors,
+      ProteinColors.of(context),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _tap(index),

@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
+import 'package:food_data/product_name.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/tables.dart';
-import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/watch/watch_addition.dart';
 import 'package:protein_calculator/core/watch/watch_deletion.dart';

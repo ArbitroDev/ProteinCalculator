@@ -1,33 +1,34 @@
 import 'package:collection/collection.dart';
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/empty_state.dart';
+import 'package:design/widgets/pill_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/grams.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/database/entries_dao.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/stats/period_stats.dart';
 import 'package:protein_calculator/core/stats/stats_period.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
-import 'package:protein_calculator/core/widgets/empty_state.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
-import 'package:protein_calculator/core/widgets/pill_tabs.dart';
 import 'package:protein_calculator/core/widgets/slot_name.dart';
 import 'package:protein_calculator/features/share/share_choices.dart';
 import 'package:protein_calculator/features/share/share_sheet.dart';
 import 'package:protein_calculator/features/stats/stats_providers.dart';
 import 'package:protein_calculator/features/stats/stats_widgets.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
-part 'stats_period_picker.dart';
 part 'stats_cards.dart';
 part 'stats_insights.dart';
+part 'stats_period_picker.dart';
 
 /// Statistics tab: protein, creatine and workouts over a week, a month or a
 /// year, and what they tell together.

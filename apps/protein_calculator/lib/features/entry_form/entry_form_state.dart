@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:food_data/grams.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 
 /// What the form creates or edits, with the ids it needs.
 @immutable

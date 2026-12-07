@@ -1,7 +1,8 @@
+import 'package:food_data/barcode.dart';
+import 'package:food_data/food_facts.dart';
+import 'package:food_data/open_food_facts.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
-import 'package:protein_calculator/core/domain/barcode.dart';
-import 'package:protein_calculator/core/food_facts/food_facts.dart';
-import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
+import 'package:protein_calculator/core/food_facts/food_facts_scan.dart';
 
 /// Where the product of a barcode was found.
 sealed class ProductLookup {
@@ -128,7 +129,7 @@ class ProductLookupService {
           )
           .toCompanion(false),
     );
-    if (previous == null || facts == FoodFacts.fromScan(previous)) return null;
+    if (previous == null || facts == previous.toFoodFacts()) return null;
     return facts;
   });
 
@@ -146,7 +147,7 @@ class ProductLookupService {
       scannedAt: previous.scannedAt,
     );
     await _db.scansDao.saveScan(updated.toCompanion(false));
-    return facts == FoodFacts.fromScan(previous) ? null : updated;
+    return facts == previous.toFoodFacts() ? null : updated;
   });
 
   /// What Open Food Facts says of [barcode], or null if it could not say.

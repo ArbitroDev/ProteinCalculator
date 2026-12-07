@@ -1,10 +1,10 @@
 import 'package:collection/collection.dart';
+import 'package:food_data/grams.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/portions.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 
 /// Where an ingredient of a recipe comes from. Its values are a copy: a
 /// later change of the product never changes the recipe.

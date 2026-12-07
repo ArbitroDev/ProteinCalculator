@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
@@ -6,7 +7,6 @@ import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
 
 /// Protein entries. Each entry keeps a full copy of the values it was created

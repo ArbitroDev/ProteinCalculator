@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_data/common_foods.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/foods/common_foods.dart';
 import 'package:protein_calculator/features/entry_form/suggestions.dart';
 
 import '../../helpers.dart';

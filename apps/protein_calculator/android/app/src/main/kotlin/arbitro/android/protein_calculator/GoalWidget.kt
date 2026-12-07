@@ -364,7 +364,10 @@ class GoalWidget : AppWidgetProvider() {
         private fun font(context: Context, name: String, fallback: Typeface): Typeface =
             fonts.getOrPut(name) {
                 try {
-                    Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/$name")
+                    Typeface.createFromAsset(
+                        context.assets,
+                        "flutter_assets/packages/design/assets/fonts/$name",
+                    )
                 } catch (_: RuntimeException) {
                     fallback
                 }

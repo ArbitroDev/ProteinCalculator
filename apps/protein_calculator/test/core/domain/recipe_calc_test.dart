@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
 
 void main() {

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:design/widgets/sliding_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,10 +11,10 @@ import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/knit.dart';
 import 'package:protein_calculator/core/widgets/recipe_icon.dart';
 import 'package:protein_calculator/core/widgets/shaker_icon.dart';
-import 'package:protein_calculator/core/widgets/sliding_selector.dart';
 import 'package:protein_calculator/core/widgets/snow.dart';
 import 'package:protein_calculator/features/today/month_recap_banner.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Tab bar scaffold shared by the five main tabs.
 class HomeShell extends ConsumerWidget {
@@ -38,6 +39,7 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final christmas = ref.watch(christmasActiveProvider);
     final tabs = [
       (const ShakerIcon(), l10n.tabToday),
@@ -51,7 +53,7 @@ class HomeShell extends ConsumerWidget {
       selectedIndex: navigationShell.currentIndex,
       onSelected: _select,
       addLabel: l10n.addEntry,
-      closeLabel: l10n.close,
+      closeLabel: shared.close,
       // From the left, or the top: the recipe ends next to the add button.
       choices: [
         (
@@ -342,6 +344,7 @@ class _TabBarState extends State<_TabBar> {
           builder: (context, selection, child) => CustomPaint(
             painter: KnitTabBackground(
               colors: AppColors.of(context),
+              proteinColors: ProteinColors.of(context),
               motifs: _TabBar._motifs,
               selection: selection,
               vertical: vertical,
@@ -684,7 +687,7 @@ class _AddMenuRoute extends PopupRoute<String> {
               child: CustomPaint(
                 key: _backKey,
                 painter: KnitMenuBackground(
-                  colors: colors,
+                  colors: ProteinColors.of(context),
                   vertical: vertical,
                   box: _backKey,
                   icons: [

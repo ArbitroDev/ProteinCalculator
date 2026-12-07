@@ -1,17 +1,18 @@
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/grams.dart';
 import 'package:go_router/go_router.dart';
 import 'package:protein_calculator/core/crash_reporting.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/goal_field.dart';
 import 'package:protein_calculator/core/widgets/shaker.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// First launch screen: asks for the daily protein goal.
 class OnboardingPage extends ConsumerStatefulWidget {
@@ -42,10 +43,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     setState(() => _saving = true);
     final settings = ref.read(databaseProvider).settingsDao;
-    final saved = await runUserAction(messenger, l10n, () async {
+    final saved = await runUserAction(messenger, shared, () async {
       await settings.setDailyGoal(goal, now: ref.read(clockProvider)());
       if (crashReportingAvailable) {
         await settings.setCrashReports(_crashReports);

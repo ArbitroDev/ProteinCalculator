@@ -9,6 +9,7 @@ import 'package:protein_calculator/core/widgets/shaker_icon.dart';
 import 'package:protein_calculator/features/share/share_sheet.dart';
 import 'package:protein_calculator/features/share/share_tiles.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 import '../../helpers.dart';
 
@@ -290,7 +291,7 @@ void main() {
       matching: find.byWidgetPredicate(
         (widget) =>
             widget is Container &&
-            widget.color == AppColors.light.divider &&
+            widget.color == AppColors.baseLight.divider &&
             widget.constraints?.maxHeight == 1,
       ),
     );
@@ -358,7 +359,10 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: [
+          ...AppLocalizations.localizationsDelegates,
+          SharedLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Center(child: StreakTile(streak: 100)),
       ),
@@ -388,7 +392,10 @@ void main() {
     )..orderBy([(e) => OrderingTerm.asc(e.createdAt)])).get();
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: [
+          ...AppLocalizations.localizationsDelegates,
+          SharedLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Center(
           child: DayShakerTile(

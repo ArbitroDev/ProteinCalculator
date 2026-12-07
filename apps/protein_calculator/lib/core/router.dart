@@ -1,5 +1,7 @@
+import 'package:barcode_scanner/scan_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:protein_calculator/core/app_settings.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/home_shell.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_page.dart';
@@ -12,7 +14,6 @@ import 'package:protein_calculator/features/onboarding/onboarding_page.dart';
 import 'package:protein_calculator/features/products/products_page.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
 import 'package:protein_calculator/features/recipes/recipe_page.dart';
-import 'package:protein_calculator/features/scan/scan_page.dart';
 import 'package:protein_calculator/features/stats/stats_page.dart';
 import 'package:protein_calculator/features/today/today_page.dart';
 
@@ -167,7 +168,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.scan,
-        builder: (context, state) => const ScanPage(),
+        builder: (context, state) => ScanPage(onOpenSettings: openAppSettings),
       ),
       GoRoute(
         path: AppRoutes.newProduct,

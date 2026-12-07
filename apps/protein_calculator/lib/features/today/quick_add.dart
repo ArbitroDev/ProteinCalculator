@@ -134,7 +134,7 @@ class _CreatineButtonState extends State<CreatineButton> {
         child: FilledButton(
           onPressed: _press,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.of(context).creatineFill,
+            backgroundColor: ProteinColors.of(context).creatineFill,
             foregroundColor: AppColors.ink,
             fixedSize: const Size.square(52),
             minimumSize: const Size.square(52),

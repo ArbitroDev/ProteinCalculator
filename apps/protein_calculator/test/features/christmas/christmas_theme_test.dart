@@ -14,6 +14,7 @@ import 'package:protein_calculator/features/history/christmas_day.dart';
 import 'package:protein_calculator/features/share/share_sheet.dart';
 import 'package:protein_calculator/features/share/share_tiles.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 import '../../helpers.dart';
 
@@ -178,13 +179,16 @@ void main() {
     expect(tester.widget<Shaker>(tile).snowy, isTrue);
     expect(
       AppColors.of(tester.element(tile)).accent,
-      AppColors.christmasLight.accent,
+      AppTheme.christmasLightColors.accent,
     );
     await disposeApp(tester, db);
   });
 
   Widget tileApp(Widget tile, {required bool christmas}) => MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: [
+      ...AppLocalizations.localizationsDelegates,
+      SharedLocalizations.delegate,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     home: Center(
       child: ShareTileChristmas(christmas: christmas, child: tile),
@@ -206,12 +210,12 @@ void main() {
     await tester.pumpWidget(
       tileApp(const StreakTile(streak: 4), christmas: false),
     );
-    expect(streakBackground(tester), AppColors.brandAccent);
+    expect(streakBackground(tester), ProteinColors.brandAccent);
 
     await tester.pumpWidget(
       tileApp(const StreakTile(streak: 4), christmas: true),
     );
-    expect(streakBackground(tester), AppColors.christmasLight.accent);
+    expect(streakBackground(tester), AppTheme.christmasLightColors.accent);
   });
 
   testWidgets('the calendar tile hangs December up to the 25th', (

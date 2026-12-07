@@ -1,5 +1,5 @@
+import 'package:food_data/grams.dart';
 import 'package:intl/intl.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 /// Grams rounded to the unit (see `roundGrams`), formatted for [locale]

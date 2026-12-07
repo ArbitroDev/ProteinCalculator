@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:food_data/grams.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';

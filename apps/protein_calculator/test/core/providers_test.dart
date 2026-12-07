@@ -1,9 +1,33 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:protein_calculator/core/providers.dart';
 
 void main() {
+  test('Open Food Facts is asked in the name of Protein Calculator', () async {
+    final container = ProviderContainer(
+      overrides: [appVersionProvider.overrideWith((ref) => '1.3.0')],
+    );
+    addTearDown(container.dispose);
+    final requests = <http.Request>[];
+    await http.runWithClient(
+      () => container
+          .read(openFoodFactsProvider)
+          .lookUp('3017620422003', language: 'fr'),
+      () => MockClient((request) async {
+        requests.add(request);
+        return http.Response('{}', 404);
+      }),
+    );
+
+    expect(
+      requests.single.headers['User-Agent'],
+      'ProteinCalculator/1.3.0 (arbitro.contact@gmail.com)',
+    );
+  });
+
   testWidgets('current day key switches at 3 a.m. and on resume', (
     tester,
   ) async {

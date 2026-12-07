@@ -1,0 +1,24 @@
+name: food_data
+description: "Barcodes, product names, quantity units, Open Food Facts and the common foods of the Ciqual table, for the apps of Food Apps Kit."
+publish_to: 'none'
+resolution: workspace
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  characters: ^1.4.1
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# Read with `rootBundle` from the apps, under `packages/food_data/`.
+flutter:
+  assets:
+    - assets/foods/common_foods.json

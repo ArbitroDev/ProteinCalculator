@@ -244,7 +244,7 @@ void main() {
           await tester.pumpAndSettle(const Duration(seconds: 2));
           expect(
             AppColors.of(tester.element(find.byType(Navigator).first)).accent,
-            AppColors.brandAccent,
+            ProteinColors.brandAccent,
             reason: 'the store images show the usual theme only',
           );
           await expectLater(

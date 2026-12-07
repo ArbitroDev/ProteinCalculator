@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,12 +10,11 @@ import 'package:protein_calculator/core/backup.dart';
 import 'package:protein_calculator/core/crash_reporting.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/pick_backup.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/features/menu/food_facts_credit.dart';
 import 'package:protein_calculator/features/menu/github_link.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Data and privacy page of the menu: how to export the data to a file or
 /// import a backup, the crash reports setting, then where the data lives.
@@ -31,9 +32,9 @@ class _DataPrivacyPageState extends ConsumerState<DataPrivacyPage> {
   /// fails.
   Future<void> _run(Future<void> Function() action) async {
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     setState(() => _busy = true);
-    await runUserAction(messenger, l10n, action);
+    await runUserAction(messenger, shared, action);
     if (mounted) setState(() => _busy = false);
   }
 
@@ -54,6 +55,7 @@ class _DataPrivacyPageState extends ConsumerState<DataPrivacyPage> {
 
   Future<void> _import() => _run(() async {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final backup = await pickBackup(messenger, l10n);
     if (backup == null || !mounted) return;
@@ -71,7 +73,7 @@ class _DataPrivacyPageState extends ConsumerState<DataPrivacyPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
+            child: Text(shared.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -93,7 +95,7 @@ class _DataPrivacyPageState extends ConsumerState<DataPrivacyPage> {
   Future<void> _setCrashReports(bool enabled) async {
     final saved = await runUserAction(
       ScaffoldMessenger.of(context),
-      AppLocalizations.of(context),
+      SharedLocalizations.of(context),
       () async {
         await ref.read(databaseProvider).settingsDao.setCrashReports(enabled);
         return true;

@@ -88,10 +88,6 @@
   "@newEntryTitle": {
     "description": "Title of the new entry form."
   },
-  "close": "Fermer",
-  "@close": {
-    "description": "Tooltip of the button closing a form."
-  },
   "onboardingTitle": "Ton objectif quotidien",
   "@onboardingTitle": {
     "description": "Title of the first launch screen."
@@ -300,46 +296,6 @@
   "@scanNoticeAccept": {
     "description": "Button going on to the first scan once its notice is read."
   },
-  "scanHint": "Place le code-barres dans le cadre",
-  "@scanHint": {
-    "description": "Hint over the camera picture while scanning."
-  },
-  "scanTorchOn": "Allumer la lampe",
-  "@scanTorchOn": {
-    "description": "Tooltip of the button lighting the flashlight while scanning."
-  },
-  "scanTorchOff": "Éteindre la lampe",
-  "@scanTorchOff": {
-    "description": "Tooltip of the button turning the flashlight off while scanning."
-  },
-  "scanTypeCode": "Saisir le code",
-  "@scanTypeCode": {
-    "description": "Button to type the digits of the barcode instead of scanning it."
-  },
-  "scanTypeTitle": "Code-barres",
-  "@scanTypeTitle": {
-    "description": "Title of the dialog where the barcode is typed."
-  },
-  "scanTypeHint": "Les chiffres sous le code-barres",
-  "@scanTypeHint": {
-    "description": "Hint of the field where the barcode is typed."
-  },
-  "scanTypeInvalid": "Ce code n'est pas valide : vérifie les chiffres.",
-  "@scanTypeInvalid": {
-    "description": "Error when the typed barcode has the wrong length or check digit."
-  },
-  "scanTypeConfirm": "Valider",
-  "@scanTypeConfirm": {
-    "description": "Button confirming the typed barcode."
-  },
-  "scanCameraDenied": "L'app n'a pas accès à la caméra. Autorise-la dans les réglages d'Android, ou saisis le code à la main.",
-  "@scanCameraDenied": {
-    "description": "Shown in place of the camera picture when the camera was refused."
-  },
-  "scanCameraUnavailable": "La caméra n'est pas disponible. Tu peux saisir le code à la main.",
-  "@scanCameraUnavailable": {
-    "description": "Shown in place of the camera picture when the phone has no camera or it cannot open."
-  },
   "formResult": "de protéines",
   "@formResult": {
     "description": "After the computed protein amount, as in '15 g of protein'."
@@ -443,14 +399,6 @@
   "entryDeleted": "Entrée supprimée",
   "@entryDeleted": {
     "description": "Snack bar shown after deleting an entry."
-  },
-  "undo": "Annuler",
-  "@undo": {
-    "description": "Snack bar action restoring a deleted item."
-  },
-  "delete": "Supprimer",
-  "@delete": {
-    "description": "Accessibility action deleting an item."
   },
   "dayGoalOf": "sur {goal} g",
   "@dayGoalOf": {
@@ -696,17 +644,9 @@
   "@importConfirm": {
     "description": "Button confirming an import."
   },
-  "cancel": "Annuler",
-  "@cancel": {
-    "description": "Button closing a dialog without doing anything."
-  },
   "aboutContribute": "Protein Calculator est développé ouvertement : tu peux participer en signalant un problème, en proposant une idée ou en contribuant au code sur GitHub.",
   "@aboutContribute": {
     "description": "Invitation to contribute on GitHub."
-  },
-  "actionFailed": "Une erreur est survenue, réessaie.",
-  "@actionFailed": {
-    "description": "Snack bar when saving, deleting or another action fails unexpectedly."
   },
   "startupErrorTitle": "Impossible de lire tes données",
   "@startupErrorTitle": {
@@ -832,10 +772,6 @@
   "notificationsOffBanner": "Notifications désactivées : tes routines ne peuvent pas te prévenir.",
   "@notificationsOffBanner": {
     "description": "Products tab banner when products have a routine but its notifications are off."
-  },
-  "openSettings": "Réglages",
-  "@openSettings": {
-    "description": "Button opening the notification settings of the app in Android."
   },
   "exactAlarmsTitle": "Arriver à l'heure",
   "@exactAlarmsTitle": {

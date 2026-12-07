@@ -1,9 +1,9 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 
 /// Columns holding a [ProteinAmount]: its mode, the protein grams when typed
 /// directly, and the three quantities of the "per quantity" mode, null in

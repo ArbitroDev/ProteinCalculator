@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:design/widgets/sliding_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +17,6 @@ import 'package:protein_calculator/core/widgets/creatine_mark.dart';
 import 'package:protein_calculator/core/widgets/hevy_mark.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/shaker_icon.dart';
-import 'package:protein_calculator/core/widgets/sliding_selector.dart';
 import 'package:protein_calculator/features/history/christmas_day.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
@@ -400,10 +400,11 @@ class _ModeFilter extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     // The pill of the option chosen, and its icon: in the black or white of
     // the Hevy workouts while they color the days, in the accent otherwise.
     final pill = selected == CalendarMode.hevy
-        ? (fill: colors.hevy, icon: colors.onHevy)
+        ? (fill: proteinColors.hevy, icon: proteinColors.onHevy)
         : (fill: colors.selection, icon: colors.onSelection);
 
     return Container(
@@ -726,6 +727,7 @@ class _MonthSection extends StatelessWidget {
 ({Color fill, Color text}) calendarProgressColors(
   DayProgress progress,
   AppColors colors,
+  ProteinColors proteinColors,
 ) => switch (progress) {
   DayProgress.none => (fill: colors.surface, text: colors.textSecondary),
   DayProgress.low => (
@@ -735,7 +737,7 @@ class _MonthSection extends StatelessWidget {
     ),
     text: colors.text,
   ),
-  DayProgress.half => (fill: colors.progressHalf, text: AppColors.ink),
+  DayProgress.half => (fill: proteinColors.progressHalf, text: AppColors.ink),
   DayProgress.reached => (fill: colors.accent, text: colors.onAccent),
 };
 
@@ -744,18 +746,20 @@ class _MonthSection extends StatelessWidget {
 ({Color fill, Color text}) calendarCreatineColors(
   bool taken,
   AppColors colors,
+  ProteinColors proteinColors,
 ) => taken
-    ? (fill: colors.creatineFill, text: AppColors.ink)
-    : calendarProgressColors(DayProgress.none, colors);
+    ? (fill: proteinColors.creatineFill, text: AppColors.ink)
+    : calendarProgressColors(DayProgress.none, colors, proteinColors);
 
 /// Fill and text colors of a day in the Hevy mode: black or white, by the
 /// theme, if it [workedOut], as a day without protein otherwise.
 ({Color fill, Color text}) calendarHevyColors(
   bool workedOut,
   AppColors colors,
+  ProteinColors proteinColors,
 ) => workedOut
-    ? (fill: colors.hevy, text: colors.onHevy)
-    : calendarProgressColors(DayProgress.none, colors);
+    ? (fill: proteinColors.hevy, text: proteinColors.onHevy)
+    : calendarProgressColors(DayProgress.none, colors, proteinColors);
 
 /// A day: a bubble with its number in the middle, colored by its progress,
 /// and under it the marks of the day, three side by side at most.
@@ -796,6 +800,7 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final progress = this.progress;
     final style = progress == null
@@ -804,12 +809,21 @@ class _DayCell extends StatelessWidget {
             text: colors.textSecondary.withValues(alpha: isFuture ? 0.5 : 1),
           )
         : switch (mode) {
-            CalendarMode.protein => calendarProgressColors(progress, colors),
+            CalendarMode.protein => calendarProgressColors(
+              progress,
+              colors,
+              proteinColors,
+            ),
             CalendarMode.creatine => calendarCreatineColors(
               creatineTaken,
               colors,
+              proteinColors,
             ),
-            CalendarMode.hevy => calendarHevyColors(workedOut, colors),
+            CalendarMode.hevy => calendarHevyColors(
+              workedOut,
+              colors,
+              proteinColors,
+            ),
           };
     // The days standing out in the colors of the mode.
     final highlighted = switch (mode) {
@@ -941,6 +955,7 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final style = Theme.of(context).textTheme.bodySmall!
         .copyWith(color: colors.textSecondary);
 
@@ -993,7 +1008,7 @@ class _Legend extends StatelessWidget {
           for (final progress in DayProgress.values)
             item(
               calendarProgressLabel(l10n, progress),
-              fill: calendarProgressColors(progress, colors),
+              fill: calendarProgressColors(progress, colors, proteinColors),
               bordered: progress == DayProgress.none,
               mark: progress == DayProgress.reached ? goalMark : null,
             ),
@@ -1009,12 +1024,12 @@ class _Legend extends StatelessWidget {
         [
           item(
             l10n.calendarNone,
-            fill: calendarCreatineColors(false, colors),
+            fill: calendarCreatineColors(false, colors, proteinColors),
             bordered: true,
           ),
           item(
             l10n.calendarCreatine,
-            fill: calendarCreatineColors(true, colors),
+            fill: calendarCreatineColors(true, colors, proteinColors),
             mark: creatineMark,
           ),
         ],
@@ -1028,12 +1043,12 @@ class _Legend extends StatelessWidget {
         [
           item(
             l10n.calendarNoHevy,
-            fill: calendarHevyColors(false, colors),
+            fill: calendarHevyColors(false, colors, proteinColors),
             bordered: true,
           ),
           item(
             l10n.calendarHevy,
-            fill: calendarHevyColors(true, colors),
+            fill: calendarHevyColors(true, colors, proteinColors),
             bordered: true,
             mark: hevyMark,
           ),

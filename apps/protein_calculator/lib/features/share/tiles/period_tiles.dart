@@ -296,7 +296,7 @@ class CreatineTile extends StatelessWidget {
                   child: CustomPaint(
                     painter: _Ring(
                       share: share,
-                      color: shareTileColors(context).creatineFill,
+                      color: shareTileProteinColors(context).creatineFill,
                       track: _colors.surface,
                     ),
                     child: Center(
@@ -371,7 +371,7 @@ class CreatineTile extends StatelessWidget {
           _MarksStrip(
             marks: creatine.marks,
             monthShares: creatine.monthShares,
-            color: shareTileColors(context).creatineFill,
+            color: shareTileProteinColors(context).creatineFill,
           ),
         ],
       ),
@@ -473,7 +473,7 @@ class WorkoutTile extends StatelessWidget {
               label: l10n.statsOnRestDays,
               value: grams(byWorkout.second),
               fraction: top <= 0 ? 0 : byWorkout.second / top,
-              color: shareTileColors(context).progressHalf,
+              color: shareTileProteinColors(context).progressHalf,
             ),
           ],
           if (after != null) ...[
@@ -487,7 +487,7 @@ class WorkoutTile extends StatelessWidget {
           _MarksStrip(
             marks: workouts.marks,
             monthShares: workouts.monthShares,
-            color: _colors.hevy,
+            color: _proteinColors.hevy,
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/daily_routines.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// If notifications may come late, explains why exact times matter, then
 /// opens their page in Android.
@@ -45,7 +46,7 @@ class NotificationsOff extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final colors = AppColors.of(context);
 
     return Container(
@@ -76,7 +77,7 @@ class NotificationsOff extends ConsumerWidget {
                   ? unawaited(status.requestExactAlarms())
                   : unawaited(status.openSettings());
             },
-            child: Text(l10n.openSettings),
+            child: Text(shared.openSettings),
           ),
         ],
       ),

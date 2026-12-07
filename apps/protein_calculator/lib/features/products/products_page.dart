@@ -1,7 +1,13 @@
 import 'dart:ui';
 
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/empty_state.dart';
+import 'package:design/widgets/pill_tabs.dart';
+import 'package:design/widgets/swipe_to_delete.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/product_name.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/daily_routines.dart';
@@ -9,23 +15,18 @@ import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/products_dao.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
-import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
-import 'package:protein_calculator/core/widgets/empty_state.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/notifications_off.dart';
-import 'package:protein_calculator/core/widgets/pill_tabs.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
 import 'package:protein_calculator/core/widgets/recipe_icon.dart';
-import 'package:protein_calculator/core/widgets/swipe_to_delete.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Products tab. Tap a product to edit it, long press it to create a new
 /// product from its values, tap its "+" button to add it to the day, swipe
@@ -77,7 +78,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
   /// Runs a change of the products, telling the user if it fails.
   Future<void> _run(Future<void> Function() action) => runUserAction(
     ScaffoldMessenger.of(context),
-    AppLocalizations.of(context),
+    SharedLocalizations.of(context),
     action,
   );
 

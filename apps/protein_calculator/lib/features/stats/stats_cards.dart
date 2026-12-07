@@ -163,10 +163,11 @@ class _CreatineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final locale = context.localeName;
     return StatsCard(
       title: l10n.creatine,
-      titleColor: colors.creatineText,
+      titleColor: proteinColors.creatineText,
       children: [
         if (stats.countedDays == 0)
           Text(
@@ -195,7 +196,7 @@ class _CreatineCard extends StatelessWidget {
           DayMarksStrip(
             marks: stats.marks,
             monthShares: stats.monthShares,
-            color: colors.creatineFill,
+            color: proteinColors.creatineFill,
             summary: l10n.statsMarks(stats.takenDays, stats.countedDays),
           ),
         ],
@@ -214,6 +215,7 @@ class _WorkoutsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final locale = context.localeName;
     final week = period.span == StatsSpan.week;
@@ -263,7 +265,7 @@ class _WorkoutsCard extends StatelessWidget {
           DayMarksStrip(
             marks: stats.marks,
             monthShares: stats.monthShares,
-            color: colors.hevy,
+            color: proteinColors.hevy,
             summary: counted == null
                 ? l10n.statsWorkoutDays(stats.days)
                 : l10n.statsMarks(stats.days, counted),

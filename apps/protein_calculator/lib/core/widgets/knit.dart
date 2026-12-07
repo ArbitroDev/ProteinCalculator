@@ -297,6 +297,7 @@ void _stamp(
 class KnitTabBackground extends CustomPainter {
   KnitTabBackground({
     required this.colors,
+    required this.proteinColors,
     required this.motifs,
     required this.selection,
     required this.vertical,
@@ -305,6 +306,9 @@ class KnitTabBackground extends CustomPainter {
   });
 
   final AppColors colors;
+
+  /// Wool of the knitting.
+  final ProteinColors proteinColors;
 
   /// Motif of each tab, in order.
   final List<List<String>> motifs;
@@ -366,6 +370,7 @@ class KnitTabBackground extends CustomPainter {
   bool shouldRepaint(KnitTabBackground old) =>
       old.selection != selection ||
       old.colors != colors ||
+      old.proteinColors != proteinColors ||
       old.vertical != vertical ||
       old.motifs != motifs ||
       old.padding != padding ||
@@ -451,6 +456,7 @@ class _StillKnit {
     final key = (
       size,
       bar.colors,
+      bar.proteinColors,
       bar.motifs,
       bar.vertical,
       bar.padding,
@@ -479,8 +485,8 @@ class _StillKnit {
       Canvas(recorder),
       size,
       (row, col) => cells[(row, col)],
-      base: bar.colors.knitBase,
-      stitch: bar.colors.knitStitch,
+      base: bar.proteinColors.knitBase,
+      stitch: bar.proteinColors.knitStitch,
       origin: grid.origin,
     );
     last?.picture.dispose();
@@ -502,7 +508,7 @@ class KnitMenuBackground extends CustomPainter {
     required this.icons,
   });
 
-  final AppColors colors;
+  final ProteinColors colors;
   final bool vertical;
   final GlobalKey box;
 

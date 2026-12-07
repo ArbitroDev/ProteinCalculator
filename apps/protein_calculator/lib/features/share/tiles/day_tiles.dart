@@ -173,7 +173,7 @@ class DayTimelineTile extends StatelessWidget {
     }
     final total = day.total;
     final slotName = l10n.slotName;
-    final colors = shareTileColors(context);
+    final proteinColors = shareTileProteinColors(context);
 
     return ShareTileFrame(
       child: Column(
@@ -269,7 +269,7 @@ class DayTimelineTile extends StatelessWidget {
                             1,
                             1000,
                           ),
-                          child: ColoredBox(color: colors.slot(slot)),
+                          child: ColoredBox(color: proteinColors.slot(slot)),
                         ),
                   ],
                 ),
@@ -288,7 +288,7 @@ class DayTimelineTile extends StatelessWidget {
                           width: 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: colors.slot(slot),
+                            color: proteinColors.slot(slot),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -330,7 +330,7 @@ class _TimelineLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = context.localeName;
     final named = showProducts && entry.name != null;
-    final colors = shareTileColors(context);
+    final proteinColors = shareTileProteinColors(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
       child: SizedBox(
@@ -360,7 +360,7 @@ class _TimelineLine extends StatelessWidget {
                         width: max(6, room * entry.proteinGrams / most),
                         height: 12,
                         decoration: BoxDecoration(
-                          color: colors.slot(entry.slot),
+                          color: proteinColors.slot(entry.slot),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),

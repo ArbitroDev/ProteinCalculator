@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:food_data/grams.dart';
+import 'package:food_data/product_name.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
-import 'package:protein_calculator/core/domain/product_name.dart';
 
 /// An entry added on the watch, maybe while out of range of the phone, for
 /// the phone to add: a portion of a product, or a free entry of protein

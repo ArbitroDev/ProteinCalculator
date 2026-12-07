@@ -3,7 +3,8 @@
 **A pack of simple, private food apps for Android.**
 
 Each app tracks one thing about what you eat. No account, no ads, and your
-data stays on your phone. The first app is Protein Calculator.
+data stays on your phone. This repository hosts the apps and the packages
+they share.
 
 [![Checks](https://github.com/ArbitroDev/FoodAppsKit/actions/workflows/checks.yml/badge.svg?branch=develop)](https://github.com/ArbitroDev/FoodAppsKit/actions/workflows/checks.yml)
 [![Release](https://img.shields.io/github/v/release/ArbitroDev/FoodAppsKit)](https://github.com/ArbitroDev/FoodAppsKit/releases)
@@ -203,6 +204,10 @@ The full privacy policy is in [PRIVACY.md](apps/protein_calculator/PRIVACY.md).
 | `apps/protein_calculator/tool` | Release preparation (`prepare_release.sh`) and the rendering of the store screenshots |
 | `packages` | Packages shared by the apps in a Dart pub workspace |
 | `packages/watch_link` | Local Flutter plugin linking the phone app with the watch |
+| `packages/design` | Shared theme, fonts and widgets |
+| `packages/shared_l10n` | Translations shared by the apps |
+| `packages/food_data` | Barcodes, product names, Open Food Facts client and Ciqual common foods |
+| `packages/barcode_scanner` | The camera barcode scanner |
 
 ## Getting started
 
@@ -223,12 +228,16 @@ Debug builds are named *Protein Calculator Dev* and install next to the app
 from Google Play, with their own data. Crash reporting is off in these
 builds: see [Crash reports](CONTRIBUTING.md#crash-reports).
 
-Before opening a pull request, from `apps/protein_calculator`:
+Before opening a pull request, from the repository root:
 
 ```bash
+flutter pub get
 dart format .
 flutter analyze
-flutter test
+# tests of every workspace member that has some
+for d in apps/* packages/*; do
+  if [ -d "$d/test" ]; then (cd "$d" && flutter test); fi
+done
 ```
 
 The watch app is built with Gradle, not with the Flutter tool: see

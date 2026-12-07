@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Opens the camera to scan the barcode of a product. Its green tells the
 /// values it fills in.
@@ -50,6 +51,7 @@ Future<bool> readScanNotice(BuildContext context, WidgetRef ref) async {
   if (await settings.getScanNoticeSeen()) return true;
   if (!context.mounted) return false;
   final l10n = AppLocalizations.of(context);
+  final shared = SharedLocalizations.of(context);
   final accepted = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -58,7 +60,7 @@ Future<bool> readScanNotice(BuildContext context, WidgetRef ref) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
+          child: Text(shared.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),

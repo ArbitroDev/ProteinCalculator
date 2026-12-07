@@ -1,6 +1,6 @@
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 
 /// Protein amount of an entry or of a portion of a product, in one of the
 /// two ways the form offers, each with exactly the values it needs.

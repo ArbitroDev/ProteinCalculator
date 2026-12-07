@@ -1,4 +1,4 @@
-import 'package:protein_calculator/core/domain/grams.dart';
+import 'package:food_data/grams.dart';
 
 /// Most portions the counter of the entry form reaches.
 const maxPortions = 20;

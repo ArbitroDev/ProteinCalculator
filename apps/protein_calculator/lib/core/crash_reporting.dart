@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:protein_calculator/core/domain/barcode.dart';
+import 'package:food_data/barcode.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Address of the Sentry project, given at build time with

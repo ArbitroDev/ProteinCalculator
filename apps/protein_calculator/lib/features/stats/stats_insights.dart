@@ -85,7 +85,7 @@ class _InsightsCard extends StatelessWidget {
           label: l10n.statsOnRestDays,
           value: grams(byWorkout.second),
           fraction: fraction(byWorkout.second),
-          color: AppColors.of(context).progressHalf,
+          color: ProteinColors.of(context).progressHalf,
         ),
       ],
       if (afterDay != null)
@@ -93,7 +93,7 @@ class _InsightsCard extends StatelessWidget {
           label: l10n.statsDaysAfterWorkout,
           value: grams(afterDay),
           fraction: fraction(afterDay),
-          color: AppColors.of(context).progressHalf,
+          color: ProteinColors.of(context).progressHalf,
         ),
       if (stats.goalShareByWorkout case final shares?)
         StatsValueRow(
@@ -139,7 +139,7 @@ class _InsightsCard extends StatelessWidget {
                 final top = workoutTime.afterGrams.values.max;
                 return top <= 0 ? 0.0 : after / top;
               }(),
-              color: AppColors.of(context).slot(slot),
+              color: ProteinColors.of(context).slot(slot),
             ),
         ],
       ],
@@ -246,6 +246,7 @@ class _Weekdays extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final locale = context.localeName;
     final material = MaterialLocalizations.of(context);
@@ -295,6 +296,7 @@ class _Weekdays extends StatelessWidget {
                                             average,
                                             goal,
                                             colors,
+                                            proteinColors,
                                           ),
                                           borderRadius:
                                               const BorderRadius.vertical(
@@ -367,7 +369,7 @@ class _DayParts extends StatelessWidget {
                     Expanded(
                       flex: (shares[slot]! * 1000).round().clamp(1, 1000),
                       child: ColoredBox(
-                        color: AppColors.of(context).slot(slot),
+                        color: ProteinColors.of(context).slot(slot),
                       ),
                     ),
                 ],
@@ -388,7 +390,7 @@ class _DayParts extends StatelessWidget {
                     width: 9,
                     height: 9,
                     decoration: BoxDecoration(
-                      color: AppColors.of(context).slot(slot),
+                      color: ProteinColors.of(context).slot(slot),
                       shape: BoxShape.circle,
                     ),
                   ),

@@ -56,7 +56,7 @@ class CreatineCheck extends StatelessWidget {
   Widget build(BuildContext context) => Icon(
     LucideIcons.circleCheck,
     size: size,
-    color: AppColors.of(context).creatineText,
+    color: ProteinColors.of(context).creatineText,
     semanticLabel: labelled ? AppLocalizations.of(context).creatineTaken : null,
   );
 }
@@ -85,7 +85,7 @@ class CreatineMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = this.color ?? AppColors.of(context).creatineText;
+    final color = this.color ?? ProteinColors.of(context).creatineText;
     return Semantics(
       label: AppLocalizations.of(context).creatineMark(doses),
       excludeSemantics: true,

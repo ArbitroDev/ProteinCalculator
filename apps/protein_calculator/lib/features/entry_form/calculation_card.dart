@@ -1,17 +1,17 @@
+import 'package:design/widgets/sliding_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:food_data/grams.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/portions.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/widgets/grams_input_formatter.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
 import 'package:protein_calculator/core/widgets/recipe_icon.dart';
-import 'package:protein_calculator/core/widgets/sliding_selector.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 

@@ -6,16 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:food_data/common_foods.dart';
+import 'package:food_data/food_facts.dart';
+import 'package:food_data/open_food_facts.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
-import 'package:protein_calculator/core/food_facts/food_facts.dart';
-import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
-import 'package:protein_calculator/core/foods/common_foods.dart';
+import 'package:protein_calculator/core/food_facts/food_facts_scan.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/features/entry_form/calculation_card.dart';
@@ -505,6 +506,7 @@ void main() {
                   200,
                 ),
               ),
+              appName: 'ProteinCalculator',
               appVersion: Future.value('1.3.0'),
             ),
           ),

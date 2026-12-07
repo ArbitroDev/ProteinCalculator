@@ -112,6 +112,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final locale = context.localeName;
@@ -225,7 +226,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.cancel),
+                child: Text(shared.cancel),
               ),
             ),
           ],

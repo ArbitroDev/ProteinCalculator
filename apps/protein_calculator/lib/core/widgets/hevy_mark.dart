@@ -20,7 +20,7 @@ class HevyMark extends StatelessWidget {
   Widget build(BuildContext context) => Icon(
     hevyIcon,
     size: size,
-    color: AppColors.of(context).hevy,
+    color: ProteinColors.of(context).hevy,
     semanticLabel: labelled ? AppLocalizations.of(context).hevyWorkout : null,
   );
 }

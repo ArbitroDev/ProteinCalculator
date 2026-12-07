@@ -1,3 +1,4 @@
+import 'package:design/widgets/swipe_to_delete.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,6 @@ import 'package:protein_calculator/core/widgets/hevy_mark.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/slot_name.dart';
 import 'package:protein_calculator/core/widgets/stacked_bar.dart';
-import 'package:protein_calculator/core/widgets/swipe_to_delete.dart';
 import 'package:protein_calculator/features/share/share_choices.dart';
 import 'package:protein_calculator/features/share/share_sheet.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
@@ -49,6 +49,7 @@ class _DayDetailPageState extends ConsumerState<DayDetailPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final locale = context.localeName;
     final goal = ref.watch(dayGoalProvider(widget.dayKey)) ?? 0;
@@ -139,7 +140,7 @@ class _DayDetailPageState extends ConsumerState<DayDetailPage>
                     l10n.grams(formatProtein(entries.creatineGrams, locale)),
                   ),
                   style: textTheme.bodyLarge!.copyWith(
-                    color: colors.creatineText,
+                    color: proteinColors.creatineText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -176,7 +177,7 @@ class _DayDetailPageState extends ConsumerState<DayDetailPage>
             for (final entry in bySlot[slot]!)
               _DismissibleEntry(
                 entry: entry,
-                color: colors.slot(slot),
+                color: proteinColors.slot(slot),
                 time: formatTime(entry.createdAt, locale),
                 onDelete: () => _delete(entry),
               ),
@@ -269,7 +270,7 @@ class _SlotCard extends StatelessWidget {
       DaySlot.evening => LucideIcons.moon,
     };
     final card = Material(
-      color: AppColors.of(context).slot(slot),
+      color: ProteinColors.of(context).slot(slot),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -311,7 +312,7 @@ class _SlotCard extends StatelessWidget {
                   right: 0,
                   height: _radius.y,
                   child: ColoredBox(
-                    color: AppColors.of(context).slot(previous),
+                    color: ProteinColors.of(context).slot(previous),
                   ),
                 ),
                 card,
@@ -332,6 +333,7 @@ class _HevyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final style = textTheme.headlineSmall!.copyWith(
       color: colors.text,
@@ -353,7 +355,7 @@ class _HevyCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                 child: Row(
                   children: [
-                    Icon(hevyIcon, size: 22, color: colors.hevy),
+                    Icon(hevyIcon, size: 22, color: proteinColors.hevy),
                     const SizedBox(width: 10),
                     Expanded(child: Text('Hevy', style: style)),
                     Text(

@@ -1,5 +1,8 @@
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/grams.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/daily_routines.dart';
@@ -7,22 +10,20 @@ import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/christmas.dart';
 import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/slot_reminder.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/hevy/hevy_import_flow.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
 import 'package:protein_calculator/core/widgets/goal_field.dart';
 import 'package:protein_calculator/core/widgets/hevy_mark.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/notifications_off.dart';
 import 'package:protein_calculator/core/widgets/shaker_icon.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Menu tab: daily goal, start of the day, reminders, privacy, licenses and
 /// about.
@@ -185,10 +186,11 @@ Future<void> _showHevy(BuildContext context) =>
 Future<void> _importHevyFile(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
+  final shared = SharedLocalizations.of(context);
   final clock = ref.read(clockProvider);
   final content = await runUserAction(
     messenger,
-    l10n,
+    shared,
     () => pickHevyFile(messenger, l10n),
   );
   if (content == null || !context.mounted) return;
@@ -229,10 +231,10 @@ class _CreatineCard extends ConsumerWidget {
   /// Turns creatine on, the first time asking for the dose at once, or off.
   Future<void> _set(BuildContext context, WidgetRef ref, bool enabled) async {
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final settings = ref.read(databaseProvider).settingsDao;
     final first = !(await settings.getCreatine()).everEnabled;
-    final saved = await runUserAction(messenger, l10n, () async {
+    final saved = await runUserAction(messenger, shared, () async {
       await settings.setCreatineEnabled(enabled);
       return true;
     });
@@ -245,6 +247,7 @@ class _CreatineCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final locale = context.localeName;
     final creatine = ref.watch(creatineSettingsProvider).value;
@@ -262,7 +265,11 @@ class _CreatineCard extends ConsumerWidget {
             : enabled && dose != null
             ? () => _editCreatineDose(context, dose)
             : () => _set(context, ref, true),
-        leading: Icon(creatineIcon, size: 22, color: colors.creatineText),
+        leading: Icon(
+          creatineIcon,
+          size: 22,
+          color: proteinColors.creatineText,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
         title: Text(
@@ -342,7 +349,7 @@ class _CreatineDoseSheetState extends ConsumerState<_CreatineDoseSheet> {
     }
     await runUserAction(
       ScaffoldMessenger.of(context),
-      AppLocalizations.of(context),
+      SharedLocalizations.of(context),
       () => ref.read(databaseProvider).settingsDao.setCreatineDoseGrams(grams),
     );
     // Closed even on failure: the message shows under the sheet otherwise.
@@ -515,6 +522,7 @@ class _HevySheetState extends ConsumerState<_HevySheet> {
   Future<void> _clear() async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -523,7 +531,7 @@ class _HevySheetState extends ConsumerState<_HevySheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
+            child: Text(shared.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -535,7 +543,7 @@ class _HevySheetState extends ConsumerState<_HevySheet> {
     if (confirmed != true || !mounted) return;
     await runUserAction(
       messenger,
-      l10n,
+      shared,
       () => ref.read(databaseProvider).hevyDao.clear(),
     );
   }
@@ -689,7 +697,7 @@ class _ChristmasThemeCard extends ConsumerWidget {
         secondary: Icon(
           LucideIcons.treePine,
           size: 22,
-          color: AppColors.christmasGreenText(Theme.of(context).brightness),
+          color: ProteinColors.christmasGreenText(Theme.of(context).brightness),
         ),
         title: Text(
           l10n.menuChristmasTheme,
@@ -718,6 +726,7 @@ class _SlotRemindersCard extends ConsumerWidget {
   Future<void> _set(BuildContext context, WidgetRef ref, bool enabled) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final settings = ref.read(databaseProvider).settingsDao;
     final status = ref.read(notificationStatusProvider.notifier);
     if (enabled && !await _shows(ref) && !await status.requestSlotReminders()) {
@@ -725,14 +734,14 @@ class _SlotRemindersCard extends ConsumerWidget {
         SnackBar(
           content: Text(l10n.slotRemindersNeedNotifications),
           action: SnackBarAction(
-            label: l10n.openSettings,
+            label: shared.openSettings,
             onPressed: status.openSettings,
           ),
         ),
       );
       return;
     }
-    final saved = await runUserAction(messenger, l10n, () async {
+    final saved = await runUserAction(messenger, shared, () async {
       await settings.setSlotReminders(enabled);
       return true;
     });
@@ -890,7 +899,7 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
     }
     await runUserAction(
       ScaffoldMessenger.of(context),
-      AppLocalizations.of(context),
+      SharedLocalizations.of(context),
       () => ref
           .read(databaseProvider)
           .settingsDao
@@ -964,7 +973,7 @@ class _StartHourSheetState extends ConsumerState<_StartHourSheet> {
     if (_hour != widget.hour) {
       await runUserAction(
         ScaffoldMessenger.of(context),
-        AppLocalizations.of(context),
+        SharedLocalizations.of(context),
         () => ref.read(databaseProvider).settingsDao.setDayStartHour(_hour),
       );
     }

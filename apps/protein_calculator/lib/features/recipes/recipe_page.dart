@@ -1,28 +1,28 @@
 import 'dart:async';
 
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/grams.dart';
+import 'package:food_data/open_food_facts.dart';
+import 'package:food_data/product_name.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/domain/portions.dart';
-import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
-import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/food_facts/product_lookup.dart';
-import 'package:protein_calculator/core/foods/common_foods.dart';
+import 'package:protein_calculator/core/foods/common_foods_provider.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/features/entry_form/calculation_card.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
 import 'package:protein_calculator/features/entry_form/entry_time.dart';
@@ -31,6 +31,7 @@ import 'package:protein_calculator/features/recipes/recipe_form_notifier.dart';
 import 'package:protein_calculator/features/recipes/recipe_form_state.dart';
 import 'package:protein_calculator/features/scan/scan_button.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// How long the page scrolls to an ingredient, or back to the search.
 const _revealDuration = Duration(milliseconds: 250);
@@ -45,12 +46,13 @@ class RecipePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final form = ref.watch(recipeFormProvider(args)).value;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.x),
-          tooltip: l10n.close,
+          tooltip: shared.close,
           onPressed: () => context.pop(),
         ),
         title: Text(switch (args) {
@@ -137,6 +139,7 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
   Future<void> _scan() async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final language = Localizations.localeOf(context).languageCode;
     FocusScope.of(context).unfocus();
     if (!await readScanNotice(context, ref) || !mounted) return;
@@ -146,7 +149,7 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
     setState(() => _lookingUp = true);
     final result = await runUserAction(
       messenger,
-      l10n,
+      shared,
       () => _notifier.scanned(barcode, language: language),
     );
     if (!mounted) return;
@@ -179,11 +182,11 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     final saved =
-        await runUserAction(messenger, l10n, _notifier.submit) ?? false;
+        await runUserAction(messenger, shared, _notifier.submit) ?? false;
     if (!mounted) return;
     if (saved) {
       context.pop();

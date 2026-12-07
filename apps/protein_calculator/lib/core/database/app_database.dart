@@ -1,6 +1,8 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:food_data/product_name.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/database/app_database.steps.dart';
 import 'package:protein_calculator/core/database/database_file.dart';
 import 'package:protein_calculator/core/database/entries_dao.dart';
@@ -17,9 +19,7 @@ import 'package:protein_calculator/core/domain/day_slot.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/history_view.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
-import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/product_sort.dart';
-import 'package:protein_calculator/core/domain/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
 
 part 'app_database.g.dart';

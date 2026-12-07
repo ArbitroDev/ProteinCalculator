@@ -147,6 +147,7 @@ class _ShakerState extends State<Shaker> {
                 goal: widget.goal,
                 level: level,
                 colors: AppColors.of(context),
+                proteinColors: ProteinColors.of(context),
                 motion: widget.motion,
                 maxGrams: widget.maxGrams,
                 showGoalLine: widget.showGoalLine,
@@ -167,6 +168,7 @@ class _ShakerPainter extends CustomPainter {
     required this.goal,
     required this.level,
     required this.colors,
+    required this.proteinColors,
     required this.motion,
     required this.maxGrams,
     required this.showGoalLine,
@@ -178,6 +180,7 @@ class _ShakerPainter extends CustomPainter {
   final double goal;
   final double level;
   final AppColors colors;
+  final ProteinColors proteinColors;
   final ShakerMotion? motion;
   final double? maxGrams;
   final bool showGoalLine;
@@ -236,7 +239,7 @@ class _ShakerPainter extends CustomPainter {
       ..clipPath(_body)
       ..drawRect(
         const Rect.fromLTWH(0, 0, _width, 290),
-        Paint()..color = colors.shakerInside,
+        Paint()..color = proteinColors.shakerInside,
       );
 
     final tilt = motion?.tilt ?? 0;
@@ -260,7 +263,11 @@ class _ShakerPainter extends CustomPainter {
 
     // Creatine dissolves in the mix, tinting it, and settles again after.
     final mixed = creatineDoses > 0
-        ? Color.lerp(_averageColor(total), colors.creatineFill, 0.2 * mix)!
+        ? Color.lerp(
+            _averageColor(total),
+            proteinColors.creatineFill,
+            0.2 * mix,
+          )!
         : _averageColor(total);
     final separator = Paint()
       ..color = AppColors.ink.withValues(alpha: 0.25 * (1 - mix))
@@ -280,7 +287,7 @@ class _ShakerPainter extends CustomPainter {
       final lower = i == 0
           ? [const Offset(_right, 290), const Offset(_left, 290)]
           : line(start, i).reversed.toList();
-      final color = Color.lerp(colors.slot(layer.slot), mixed, mix)!;
+      final color = Color.lerp(proteinColors.slot(layer.slot), mixed, mix)!;
       canvas.drawPath(
         Path()..addPolygon([...upper, ...lower], true),
         Paint()..color = color,
@@ -335,7 +342,8 @@ class _ShakerPainter extends CustomPainter {
             ...boundary(bottom - _creatineHeight),
             ...lower,
           ], true),
-          Paint()..color = colors.creatineFill.withValues(alpha: 0.45 * fade),
+          Paint()
+            ..color = proteinColors.creatineFill.withValues(alpha: 0.45 * fade),
         );
         if (k > 0) {
           canvas.drawPath(
@@ -376,10 +384,10 @@ class _ShakerPainter extends CustomPainter {
 
   /// Color of the whole content, each layer weighted by its grams.
   Color _averageColor(double total) {
-    if (total == 0) return colors.slot(DaySlot.afternoon);
+    if (total == 0) return proteinColors.slot(DaySlot.afternoon);
     var r = 0.0, g = 0.0, b = 0.0;
     for (final layer in layers) {
-      final color = colors.slot(layer.slot);
+      final color = proteinColors.slot(layer.slot);
       final weight = layer.grams / total;
       r += color.r * weight;
       g += color.g * weight;
@@ -393,7 +401,7 @@ class _ShakerPainter extends CustomPainter {
     final height = _bottom - surface;
     if (height < 8) return;
     final bubble = creatineDoses > 0
-        ? Color.lerp(Colors.white, colors.creatineFill, 0.5)!
+        ? Color.lerp(Colors.white, proteinColors.creatineFill, 0.5)!
         : Colors.white;
     final paint = Paint()..color = bubble.withValues(alpha: 0.35 * mix);
     for (var i = 0; i < 12; i++) {
@@ -501,6 +509,7 @@ class _ShakerPainter extends CustomPainter {
       old.maxGrams != maxGrams ||
       old.showGoalLine != showGoalLine ||
       old.colors != colors ||
+      old.proteinColors != proteinColors ||
       old.motion != motion ||
       old.creatineDoses != creatineDoses ||
       old.snowy != snowy ||

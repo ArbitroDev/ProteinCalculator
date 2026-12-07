@@ -1,13 +1,14 @@
 import 'dart:convert';
 
+import 'package:design/widgets/user_action.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/hevy/hevy_csv.dart';
 import 'package:protein_calculator/core/hevy/hevy_import.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Lets the user pick a Hevy export and reads it as text. Returns null if the
 /// user cancels, or if the file is not text, which [messenger] says.
@@ -48,7 +49,8 @@ Future<void> runHevyImport({
   required String content,
   DateTime Function() clock = DateTime.now,
 }) async {
-  final prepared = await runUserAction(messenger, l10n, () async {
+  final shared = SharedLocalizations.of(context);
+  final prepared = await runUserAction(messenger, shared, () async {
     try {
       return await prepareHevyImport(db, content);
     } on HevyFileException catch (error) {
@@ -86,7 +88,7 @@ Future<void> runHevyImport({
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
+            child: Text(shared.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -102,7 +104,7 @@ Future<void> runHevyImport({
     if (replace != true) return;
   }
 
-  final imported = await runUserAction(messenger, l10n, () async {
+  final imported = await runUserAction(messenger, shared, () async {
     try {
       await applyHevyImport(db, prepared, now: clock());
     } on Object catch (error, stack) {

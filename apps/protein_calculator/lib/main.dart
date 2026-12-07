@@ -18,8 +18,9 @@ Future<void> main() async {
 Stream<LicenseEntry> _bundledLicenses() async* {
   const licenses = {
     'Protein Calculator': 'LICENSE.md',
-    'Outfit': 'assets/fonts/OFL-Outfit.txt',
-    'Saira Semi Condensed': 'assets/fonts/OFL-SairaSemiCondensed.txt',
+    'Outfit': 'packages/design/assets/fonts/OFL-Outfit.txt',
+    'Saira Semi Condensed':
+        'packages/design/assets/fonts/OFL-SairaSemiCondensed.txt',
     'Octicons (GitHub mark)': 'assets/licenses/LICENSE-Octicons.txt',
     'zxing-cpp': 'assets/licenses/LICENSE-zxing-cpp.txt',
     'libzint': 'assets/licenses/LICENSE-zint.txt',

@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:design/widgets/swipe_to_delete.dart';
+import 'package:design/widgets/undo_snack_bar.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,13 +21,11 @@ import 'package:protein_calculator/core/widgets/creatine_mark.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/motion_shaker.dart';
 import 'package:protein_calculator/core/widgets/shaker.dart';
-import 'package:protein_calculator/core/widgets/swipe_to_delete.dart';
-import 'package:protein_calculator/core/widgets/undo_snack_bar.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/features/share/share_choices.dart';
 import 'package:protein_calculator/features/share/share_sheet.dart';
 import 'package:protein_calculator/features/today/quick_add.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Space above the date: the tops of its capitals meet those of the titles
 /// of the other tabs, measured on a device, upright and in landscape.
@@ -50,10 +51,11 @@ class _TodayPageState extends ConsumerState<TodayPage> with UndoableDeletion {
   /// seconds to undo.
   Future<void> _quickAdd(Product product, Offset from) async {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final entries = ref.read(databaseProvider).entriesDao;
     if (!MediaQuery.disableAnimationsOf(context)) {
-      final color = AppColors.of(context)
+      final color = ProteinColors.of(context)
           .slot(DaySlot.of(ref.read(clockProvider)()));
       await flyToShaker(
         context,
@@ -64,16 +66,16 @@ class _TodayPageState extends ConsumerState<TodayPage> with UndoableDeletion {
     }
     final id = await runUserAction(
       messenger,
-      l10n,
+      shared,
       () => entries.addPortion(product, createdAt: ref.read(clockProvider)()),
     );
     if (id == null) return;
     showUndoSnackBar(
       messenger,
-      l10n: l10n,
+      shared: shared,
       label: l10n.quickAdded(product.name),
       onUndo: () =>
-          runUserAction(messenger, l10n, () => entries.deleteEntry(id)),
+          runUserAction(messenger, shared, () => entries.deleteEntry(id)),
     );
   }
 
@@ -82,6 +84,7 @@ class _TodayPageState extends ConsumerState<TodayPage> with UndoableDeletion {
   /// rises, with a few seconds to undo.
   Future<void> _addCreatine(Offset from) async {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final entries = ref.read(databaseProvider).entriesDao;
     if (!MediaQuery.disableAnimationsOf(context)) {
@@ -90,21 +93,21 @@ class _TodayPageState extends ConsumerState<TodayPage> with UndoableDeletion {
         from: from,
         shaker: _shakerKey,
         builder: (size) =>
-            creatinePowder(size, AppColors.of(context).creatineFill),
+            creatinePowder(size, ProteinColors.of(context).creatineFill),
       );
     }
     final id = await runUserAction(
       messenger,
-      l10n,
+      shared,
       () => entries.addCreatineDose(createdAt: ref.read(clockProvider)()),
     );
     if (id == null) return;
     showUndoSnackBar(
       messenger,
-      l10n: l10n,
+      shared: shared,
       label: l10n.creatineDoseAdded,
       onUndo: () =>
-          runUserAction(messenger, l10n, () => entries.deleteEntry(id)),
+          runUserAction(messenger, shared, () => entries.deleteEntry(id)),
     );
   }
 
@@ -623,6 +626,7 @@ class _EntryLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     // Creatine taken on its own is named so, and shows its own grams.
     final creatineOnly = entry.isCreatineOnly;
@@ -649,8 +653,8 @@ class _EntryLabel extends StatelessWidget {
                     height: 9,
                     decoration: BoxDecoration(
                       color: creatineOnly
-                          ? colors.creatineFill
-                          : colors.slot(entry.slot),
+                          ? proteinColors.creatineFill
+                          : proteinColors.slot(entry.slot),
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),

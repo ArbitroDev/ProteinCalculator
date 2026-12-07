@@ -9,6 +9,7 @@ import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
 import 'package:protein_calculator/core/watch/watch_sync.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Messenger of the app, to tell the user about what happens outside any
 /// screen, such as a file shared to the app: the message shows over whichever
@@ -33,7 +34,10 @@ class ProteinCalculatorApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: christmas ? AppTheme.christmasLight : AppTheme.light,
       darkTheme: christmas ? AppTheme.christmasDark : AppTheme.dark,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        ...AppLocalizations.localizationsDelegates,
+        SharedLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveLocale,
       routerConfig: ref.watch(routerProvider),

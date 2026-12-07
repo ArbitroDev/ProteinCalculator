@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/common_foods.dart';
+import 'package:food_data/product_name.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
-import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
-import 'package:protein_calculator/core/foods/common_foods.dart';
+import 'package:protein_calculator/core/foods/common_foods_provider.dart';
 import 'package:protein_calculator/core/providers.dart';
 
 /// Most suggestions shown under the name field.

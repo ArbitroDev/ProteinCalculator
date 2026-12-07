@@ -6,4 +6,8 @@ environment:
 
 workspace:
   - apps/protein_calculator
+  - packages/barcode_scanner
+  - packages/design
+  - packages/food_data
+  - packages/shared_l10n
   - packages/watch_link

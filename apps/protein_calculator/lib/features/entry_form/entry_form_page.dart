@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:design/widgets/content_width.dart';
+import 'package:design/widgets/user_action.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_data/open_food_facts.dart';
+import 'package:food_data/product_name.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -15,20 +19,16 @@ import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/daily_routine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/product_kind.dart';
-import 'package:protein_calculator/core/domain/product_name.dart';
 import 'package:protein_calculator/core/domain/protein_calc.dart';
-import 'package:protein_calculator/core/food_facts/open_food_facts.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
-import 'package:protein_calculator/core/widgets/content_width.dart';
 import 'package:protein_calculator/core/widgets/creatine_mark.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/notifications_off.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
 import 'package:protein_calculator/core/widgets/recipe_icon.dart';
-import 'package:protein_calculator/core/widgets/user_action.dart';
 import 'package:protein_calculator/features/entry_form/calculation_card.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_notifier.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
@@ -36,6 +36,7 @@ import 'package:protein_calculator/features/entry_form/entry_time.dart';
 import 'package:protein_calculator/features/entry_form/suggestions.dart';
 import 'package:protein_calculator/features/scan/scan_button.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
+import 'package:shared_l10n/shared_l10n.dart';
 
 /// Form adding or editing an entry, or creating or editing a product.
 class EntryFormPage extends ConsumerStatefulWidget {
@@ -62,6 +63,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
   Future<void> _scan() async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final router = GoRouter.of(context);
     final products = ref.read(databaseProvider).productsDao;
     final language = Localizations.localeOf(context).languageCode;
@@ -72,7 +74,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
     setState(() => _lookingUp = true);
     final outcome = await runUserAction(
       messenger,
-      l10n,
+      shared,
       () => _notifier.scanned(barcode, language: language),
     );
     if (!mounted) return;
@@ -102,7 +104,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
           ),
           action: SnackBarAction(
             label: l10n.scanTakeChange,
-            onPressed: () => runUserAction(messenger, l10n, () async {
+            onPressed: () => runUserAction(messenger, shared, () async {
               if (mounted) return _notifier.takeFoodFacts(product, facts);
               await products.setProteinPer100(
                 product.id,
@@ -118,8 +120,14 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
             l10n.scanNameTaken(sameName.name),
             action: SnackBarAction(
               label: l10n.scanGiveBarcode,
-              onPressed: () =>
-                  _giveBarcode(sameName, barcode, messenger, l10n, products),
+              onPressed: () => _giveBarcode(
+                sameName,
+                barcode,
+                messenger,
+                l10n,
+                shared,
+                products,
+              ),
             ),
           );
         } else if (scan.proteinPer100 == null) {
@@ -167,9 +175,10 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
     String barcode,
     ScaffoldMessengerState messenger,
     AppLocalizations l10n,
+    SharedLocalizations shared,
     ProductsDao products,
   ) async {
-    final given = await runUserAction(messenger, l10n, () async {
+    final given = await runUserAction(messenger, shared, () async {
       if (mounted) {
         await _notifier.giveBarcode(product, barcode);
       } else {
@@ -188,6 +197,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
   Widget build(BuildContext context) {
     final args = widget.args;
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final form = ref.watch(entryFormProvider(args)).value;
     final title = switch (args) {
       NewEntryArgs() => l10n.newEntryTitle,
@@ -200,7 +210,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.x),
-          tooltip: l10n.close,
+          tooltip: shared.close,
           onPressed: () => context.pop(),
         ),
         title: Text(title),
@@ -353,13 +363,14 @@ class _FormViewState extends ConsumerState<_FormView> {
 
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     if (!shows && !await status.request(routine)) {
       if (!reminder) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.reminderNeedsNotifications),
           action: SnackBarAction(
-            label: l10n.openSettings,
+            label: shared.openSettings,
             onPressed: status.openSettings,
           ),
         ),
@@ -382,11 +393,11 @@ class _FormViewState extends ConsumerState<_FormView> {
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     final saved =
-        await runUserAction(messenger, l10n, _notifier.submit) ?? false;
+        await runUserAction(messenger, shared, _notifier.submit) ?? false;
     if (!mounted) return;
     if (saved) {
       context.pop();
@@ -761,6 +772,7 @@ class _CreatineCounter extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Container(
       height: 52,
@@ -799,7 +811,7 @@ class _CreatineCounter extends StatelessWidget {
               '${l10n.creatineDoses(doses)} · '
               '${l10n.grams(formatProtein(doses * doseGrams, locale))}',
               style: textTheme.bodyMedium!.copyWith(
-                color: colors.creatineText,
+                color: proteinColors.creatineText,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -822,6 +834,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final proteinColors = ProteinColors.of(context);
     final label = Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium!
@@ -833,7 +846,7 @@ class _Label extends StatelessWidget {
           ? label
           : Row(
               children: [
-                Icon(icon, size: 16, color: colors.creatineText),
+                Icon(icon, size: 16, color: proteinColors.creatineText),
                 const SizedBox(width: 6),
                 label,
               ],
@@ -918,6 +931,7 @@ class _Suggestions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final shared = SharedLocalizations.of(context);
     final colors = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
     final language = Localizations.localeOf(context).languageCode;
@@ -943,7 +957,7 @@ class _Suggestions extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: onClose,
-                  tooltip: l10n.close,
+                  tooltip: shared.close,
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     LucideIcons.x,

@@ -54,6 +54,7 @@ class CalendarMonthTile extends StatelessWidget {
     final days = DateTime(month.year, month.month + 1, 0).day;
     final lead = (month.weekday % 7 - data.firstWeekday + 7) % 7;
     final colors = shareTileColors(context);
+    final proteinColors = shareTileProteinColors(context);
     // From December 1 to 25, the baubles of the Christmas theme.
     final christmas = ShareTileChristmas.of(context) && month.month == 12;
     var marked = 0;
@@ -90,9 +91,21 @@ class CalendarMonthTile extends StatelessWidget {
               ),
             )
           : switch (mode) {
-              CalendarMode.protein => calendarProgressColors(progress, colors),
-              CalendarMode.creatine => calendarCreatineColors(creatine, colors),
-              CalendarMode.hevy => calendarHevyColors(hevy, colors),
+              CalendarMode.protein => calendarProgressColors(
+                progress,
+                colors,
+                proteinColors,
+              ),
+              CalendarMode.creatine => calendarCreatineColors(
+                creatine,
+                colors,
+                proteinColors,
+              ),
+              CalendarMode.hevy => calendarHevyColors(
+                hevy,
+                colors,
+                proteinColors,
+              ),
             };
       final isToday = dayKey == data.todayKey;
       if (christmas && day <= 25) {
@@ -145,13 +158,17 @@ class CalendarMonthTile extends StatelessWidget {
       );
     }
 
-    final none = calendarProgressColors(DayProgress.none, colors);
+    final none = calendarProgressColors(
+      DayProgress.none,
+      colors,
+      proteinColors,
+    );
     final legend = switch (mode) {
       CalendarMode.protein => [
         for (final progress in DayProgress.values)
           _LegendItem(
             label: calendarProgressLabel(l10n, progress),
-            fill: calendarProgressColors(progress, colors).fill,
+            fill: calendarProgressColors(progress, colors, proteinColors).fill,
             bordered: progress == DayProgress.none,
           ),
       ],
@@ -159,7 +176,7 @@ class CalendarMonthTile extends StatelessWidget {
         _LegendItem(label: l10n.calendarNone, fill: none.fill, bordered: true),
         _LegendItem(
           label: l10n.calendarCreatine,
-          fill: calendarCreatineColors(true, colors).fill,
+          fill: calendarCreatineColors(true, colors, proteinColors).fill,
         ),
       ],
       CalendarMode.hevy => [
@@ -170,7 +187,7 @@ class CalendarMonthTile extends StatelessWidget {
         ),
         _LegendItem(
           label: l10n.calendarHevy,
-          fill: calendarHevyColors(true, colors).fill,
+          fill: calendarHevyColors(true, colors, proteinColors).fill,
         ),
       ],
     };

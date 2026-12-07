@@ -2,13 +2,13 @@ import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:food_data/grams.dart';
 import 'package:intl/intl.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/domain/app_day.dart';
 import 'package:protein_calculator/core/domain/day_progress.dart';
 import 'package:protein_calculator/core/domain/day_slot.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
 import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/hevy/hevy_csv.dart';
 import 'package:protein_calculator/core/stats/period_stats.dart';
@@ -27,16 +27,18 @@ import 'package:protein_calculator/features/stats/stats_widgets.dart';
 import 'package:protein_calculator/l10n/app_localizations.dart';
 
 part 'tiles/day_tiles.dart';
-part 'tiles/period_tiles.dart';
 part 'tiles/history_tiles.dart';
+part 'tiles/period_tiles.dart';
 
 /// Colors of the tiles that Christmas leaves as they are: the text, the
 /// surfaces. Those it turns red or green come from [shareTileColors].
-const _colors = AppColors.light;
+const _colors = AppColors.baseLight;
+const _proteinColors = ProteinColors.light;
 
 TextStyle _display(double size, {Color? color, FontWeight? weight}) =>
     TextStyle(
-      fontFamily: 'Saira Semi Condensed',
+      fontFamily: titleFont,
+      package: 'design',
       fontSize: size,
       fontWeight: weight ?? FontWeight.w800,
       height: 1,
@@ -44,7 +46,8 @@ TextStyle _display(double size, {Color? color, FontWeight? weight}) =>
     );
 
 TextStyle _body(double size, {Color? color, FontWeight? weight}) => TextStyle(
-  fontFamily: 'Outfit',
+  fontFamily: bodyFont,
+  package: 'design',
   fontSize: size,
   fontWeight: weight ?? FontWeight.w500,
   height: 1.25,
@@ -181,7 +184,7 @@ List<Widget> _dayChips(DayShare day, BuildContext context) {
     if (day.creatineDoses > 0)
       _Chip(
         label: l10n.creatine,
-        background: shareTileColors(context).creatineFill,
+        background: shareTileProteinColors(context).creatineFill,
         foreground: const Color(0xFF06263F),
         leading: CreatineMark(
           doses: day.creatineDoses,
@@ -196,11 +199,11 @@ List<Widget> _dayChips(DayShare day, BuildContext context) {
           if (length != null) formatDuration(length, l10n),
           if (day.sessions.length > 1) '+${day.sessions.length - 1}',
         ].join(' · '),
-        background: _colors.hevy,
-        foreground: _colors.onHevy,
+        background: _proteinColors.hevy,
+        foreground: _proteinColors.onHevy,
         // The dumbbell of the Hevy days, in the color of the text of the
         // chip: in its own color, it would not show on it.
-        leading: Icon(hevyIcon, size: 13, color: _colors.onHevy),
+        leading: Icon(hevyIcon, size: 13, color: _proteinColors.onHevy),
       ),
   ];
 }
@@ -237,6 +240,7 @@ class _TileBars extends StatelessWidget {
     final top = max(values.nonNulls.maxOrNull ?? 0, goal) * 1.12;
     final labels = this.labels;
     final colors = shareTileColors(context);
+    final proteinColors = shareTileProteinColors(context);
     // The goal is written on the right of the bars, in a gutter of its own,
     // where it hides none of them.
     final gutter = shown ? _goalGutter : 0.0;
@@ -274,6 +278,7 @@ class _TileBars extends StatelessWidget {
                                           value,
                                           goals[index],
                                           colors,
+                                          proteinColors,
                                         ),
                                         borderRadius:
                                             const BorderRadius.vertical(

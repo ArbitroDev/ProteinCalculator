@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:protein_calculator/core/domain/grams.dart';
+import 'package:food_data/grams.dart';
 
 /// Smallest and largest creatine dose, in grams with one decimal at most,
 /// and the dose offered when creatine is first turned on.

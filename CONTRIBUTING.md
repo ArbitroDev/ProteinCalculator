@@ -23,7 +23,8 @@ request.
 
    The repository is a Dart workspace: run `flutter pub get`, `dart format .`
    and `flutter analyze` at the repository root (they cover the apps and the
-   packages), and `flutter test` from `apps/protein_calculator`.
+   packages), and `flutter test` in every member of the workspace that has
+   tests (`apps/*` and `packages/*`).
 4. Open a pull request **against `develop`** and check the CLA box in the
    template.
 
