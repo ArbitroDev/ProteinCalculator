@@ -1,6 +1,7 @@
 name: watch_link
 description: "Link of Protein Calculator with its Wear OS watch app."
 publish_to: 'none'
+resolution: workspace
 version: 1.0.0
 
 environment:

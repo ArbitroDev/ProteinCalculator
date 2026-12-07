@@ -25,7 +25,7 @@ runs:
 
     - name: Show what is sent
       shell: bash
-      run: .venv/bin/python .github/scripts/update_store_listing.py --plan
+      run: .venv/bin/python .github/scripts/update_store_listing.py --plan --store apps/protein_calculator/store
 
     - name: Update the listing on Google Play
       shell: bash
@@ -34,7 +34,7 @@ runs:
         DRY_RUN: ${{ inputs.dry-run }}
       run: |
         if [ "$DRY_RUN" = "true" ]; then
-          .venv/bin/python .github/scripts/update_store_listing.py --dry-run
+          .venv/bin/python .github/scripts/update_store_listing.py --dry-run --store apps/protein_calculator/store
         else
-          .venv/bin/python .github/scripts/update_store_listing.py
+          .venv/bin/python .github/scripts/update_store_listing.py --store apps/protein_calculator/store
         fi

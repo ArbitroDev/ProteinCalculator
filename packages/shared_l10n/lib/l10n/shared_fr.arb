@@ -1,0 +1,67 @@
+{
+  "@@locale": "fr",
+  "close": "Fermer",
+  "@close": {
+    "description": "Tooltip of the button closing a form."
+  },
+  "scanHint": "Place le code-barres dans le cadre",
+  "@scanHint": {
+    "description": "Hint over the camera picture while scanning."
+  },
+  "scanTorchOn": "Allumer la lampe",
+  "@scanTorchOn": {
+    "description": "Tooltip of the button lighting the flashlight while scanning."
+  },
+  "scanTorchOff": "Éteindre la lampe",
+  "@scanTorchOff": {
+    "description": "Tooltip of the button turning the flashlight off while scanning."
+  },
+  "scanTypeCode": "Saisir le code",
+  "@scanTypeCode": {
+    "description": "Button to type the digits of the barcode instead of scanning it."
+  },
+  "scanTypeTitle": "Code-barres",
+  "@scanTypeTitle": {
+    "description": "Title of the dialog where the barcode is typed."
+  },
+  "scanTypeHint": "Les chiffres sous le code-barres",
+  "@scanTypeHint": {
+    "description": "Hint of the field where the barcode is typed."
+  },
+  "scanTypeInvalid": "Ce code n'est pas valide : vérifie les chiffres.",
+  "@scanTypeInvalid": {
+    "description": "Error when the typed barcode has the wrong length or check digit."
+  },
+  "scanTypeConfirm": "Valider",
+  "@scanTypeConfirm": {
+    "description": "Button confirming the typed barcode."
+  },
+  "scanCameraDenied": "L'app n'a pas accès à la caméra. Autorise-la dans les réglages d'Android, ou saisis le code à la main.",
+  "@scanCameraDenied": {
+    "description": "Shown in place of the camera picture when the camera was refused."
+  },
+  "scanCameraUnavailable": "La caméra n'est pas disponible. Tu peux saisir le code à la main.",
+  "@scanCameraUnavailable": {
+    "description": "Shown in place of the camera picture when the phone has no camera or it cannot open."
+  },
+  "undo": "Annuler",
+  "@undo": {
+    "description": "Snack bar action restoring a deleted item."
+  },
+  "cancel": "Annuler",
+  "@cancel": {
+    "description": "Button closing a dialog without doing anything."
+  },
+  "actionFailed": "Une erreur est survenue, réessaie.",
+  "@actionFailed": {
+    "description": "Snack bar when saving, deleting or another action fails unexpectedly."
+  },
+  "delete": "Supprimer",
+  "@delete": {
+    "description": "Accessibility action deleting an item."
+  },
+  "openSettings": "Réglages",
+  "@openSettings": {
+    "description": "Button opening the notification settings of the app in Android."
+  }
+}

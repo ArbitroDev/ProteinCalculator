@@ -1,0 +1,19 @@
+{
+  "@@locale": "en",
+  "close": "Close",
+  "scanHint": "Place the barcode in the frame",
+  "scanTorchOn": "Turn on the flashlight",
+  "scanTorchOff": "Turn off the flashlight",
+  "scanTypeCode": "Type the code",
+  "scanTypeTitle": "Barcode",
+  "scanTypeHint": "The digits under the barcode",
+  "scanTypeInvalid": "This code isn't valid: check the digits.",
+  "scanTypeConfirm": "OK",
+  "scanCameraDenied": "The app can't use the camera. Allow it in the Android settings, or type the code.",
+  "scanCameraUnavailable": "The camera isn't available. You can type the code instead.",
+  "undo": "Undo",
+  "cancel": "Cancel",
+  "actionFailed": "Something went wrong, please try again.",
+  "delete": "Delete",
+  "openSettings": "Settings"
+}
