@@ -14,20 +14,23 @@ import 'package:protein_calculator/core/domain/protein_amount.dart';
 part 'entries_dao.g.dart';
 
 /// Copy of a recipe kept with an entry made from it, see
-/// [Entries.recipeParts]: its parts, weight once cooked and ingredients,
-/// and the parts eaten, or null when a weight of it was eaten.
+/// [Entries.recipeParts]: its parts, weight once cooked, creatine doses in
+/// one part and ingredients, and the parts eaten, or null when a weight of
+/// it was eaten.
 @immutable
 class EntryRecipe {
   const EntryRecipe({
     required this.parts,
     this.cookedGrams,
     this.eatenParts,
+    this.creatineDoses = 0,
     required this.ingredients,
   });
 
   final int parts;
   final double? cookedGrams;
   final int? eatenParts;
+  final int creatineDoses;
 
   /// In their order; their entry and position are set when saved.
   final List<EntryIngredientsCompanion> ingredients;
@@ -210,6 +213,7 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
           recipeParts: Value(recipe?.parts),
           recipeCookedGrams: Value(recipe?.cookedGrams),
           recipeEatenParts: Value(recipe?.eatenParts),
+          recipeCreatineDoses: Value(recipe?.creatineDoses ?? 0),
         ),
       );
       if (recipe != null) await _insertIngredients(id, recipe);
@@ -313,16 +317,19 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
           recipeParts: Value(previous.recipeParts),
           recipeCookedGrams: Value(previous.recipeCookedGrams),
           recipeEatenParts: Value(previous.recipeEatenParts),
+          recipeCreatineDoses: previous.recipeCreatineDoses,
         ),
         ReplaceRecipe(:final recipe) => updated.copyWith(
           recipeParts: Value(recipe.parts),
           recipeCookedGrams: Value(recipe.cookedGrams),
           recipeEatenParts: Value(recipe.eatenParts),
+          recipeCreatineDoses: recipe.creatineDoses,
         ),
         ClearRecipe() => updated.copyWith(
           recipeParts: const Value(null),
           recipeCookedGrams: const Value(null),
           recipeEatenParts: const Value(null),
+          recipeCreatineDoses: 0,
         ),
       };
       await update(entries).replace(saved);

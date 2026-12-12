@@ -47,6 +47,7 @@ Entry _entry(DateTime at, double grams, {String? name, int doses = 0}) => Entry(
   fromWatch: false,
   unit: QuantityUnit.grams,
   creatineDoses: doses,
+  recipeCreatineDoses: 0,
 );
 
 HevySession _session(DateTime start, {int? minutes}) => HevySession(

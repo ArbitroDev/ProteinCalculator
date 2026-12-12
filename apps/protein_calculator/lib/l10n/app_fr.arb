@@ -2111,6 +2111,22 @@
   "@recipeEatenByParts": {
     "description": "Button to count the parts eaten of a recipe rather than its weight."
   },
+  "recipeEatenByVolume": "Indiquer un volume",
+  "@recipeEatenByVolume": {
+    "description": "Button to tell the volume drunk of a recipe in milliliters, a drink, rather than its parts."
+  },
+  "recipeInvalidEatenMilliliters": "Indique un volume entier, de 1 à 9 999 ml, qui apporte au moins 0,1 g de protéines.",
+  "@recipeInvalidEatenMilliliters": {
+    "description": "Error when the volume drunk of a recipe in milliliters is not a valid volume."
+  },
+  "recipeCookedVolume": "Volume final (facultatif)",
+  "@recipeCookedVolume": {
+    "description": "Label of the volume of a recipe in milliliters, a drink, once made."
+  },
+  "recipeCreatinePerPart": "Créatine par part",
+  "@recipeCreatinePerPart": {
+    "description": "Label of the creatine doses in one part of a recipe."
+  },
   "recipeKeep": "Enregistrer dans mes préparations",
   "@recipeKeep": {
     "description": "Option saving a recipe added to the day among the recipes."

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_data/common_foods.dart';
 import 'package:food_data/open_food_facts.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:protein_calculator/core/database/app_database.dart';
@@ -153,6 +154,54 @@ void main() {
     expect(ingredient.fromCiqual, isTrue);
   });
 
+  test('saves the creatine doses of one part, up to 9', () async {
+    final form = await open(args);
+    form
+      ..setName('Shake')
+      ..addFood(egg, 'fr')
+      ..setCreatineDoses(12);
+    expect(stateOf(args).creatineDoses, 9);
+    form.setCreatineDoses(1);
+
+    expect(await form.submit(), isTrue);
+
+    final recipe = (await db.select(db.products).get()).single;
+    expect(recipe.creatineDoses, 1);
+    container.invalidate(recipeFormProvider(EditRecipeArgs(recipe.id)));
+    await open(EditRecipeArgs(recipe.id));
+    expect(stateOf(EditRecipeArgs(recipe.id)).creatineDoses, 1);
+  });
+
+  test('a drink is saved in milliliters, parts included', () async {
+    final form = await open(args);
+    form
+      ..setName('Shake')
+      ..addFree('Lait')
+      ..updateIngredient(
+        0,
+        (f) => f.copyWith(
+          consumed: '500',
+          proteinPerReference: '3,4',
+          unit: QuantityUnit.milliliters,
+        ),
+      )
+      ..setParts(2);
+
+    expect(stateOf(args).unit, QuantityUnit.milliliters);
+    expect(await form.submit(), isTrue);
+
+    final recipe = (await db.select(db.products).get()).single;
+    expect(
+      recipe.amount,
+      const PerQuantityAmount(
+        consumedGrams: 250,
+        proteinPerReference: 8.5,
+        referenceGrams: 250,
+        unit: QuantityUnit.milliliters,
+      ),
+    );
+  });
+
   group('added to the day', () {
     const forDay = NewRecipeArgs(forDay: true);
 
@@ -186,6 +235,33 @@ void main() {
       );
       expect(entry.portionGrams, 90);
     });
+
+    test(
+      'adds the creatine of its parts eaten, or of the weight eaten',
+      () async {
+        final form = await scrambled();
+        form.setCreatineDoses(1);
+        expect(await form.submit(), isTrue);
+
+        var entry = (await db.select(db.entries).get()).single;
+        expect(entry.creatineDoses, 2);
+        expect(entry.creatineDoseGrams, isNotNull);
+        expect(entry.recipeCreatineDoses, 1);
+
+        // 40 g, less than half a part of 90 g: no dose.
+        final args = EditRecipeEntryArgs(entry.id);
+        final edit = await open(args);
+        expect(stateOf(args).creatineDoses, 1);
+        edit
+          ..setEatenByWeight(true)
+          ..setEatenGrams('40');
+        expect(await edit.submit(), isTrue);
+        entry = (await db.entriesDao.getEntry(entry.id))!;
+        expect(entry.creatineDoses, 0);
+        expect(entry.creatineDoseGrams, isNull);
+        expect(entry.recipeCreatineDoses, 1);
+      },
+    );
 
     test('cannot be saved under the name of a product', () async {
       await db.productsDao.insertProduct(

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:food_data/grams.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
 import 'package:protein_calculator/core/domain/recipe_calc.dart';
@@ -158,6 +159,7 @@ class RecipeFormState {
     this.eatenByWeight = false,
     this.eatenGrams = '',
     this.time,
+    this.creatineDoses = 0,
   });
 
   final String name;
@@ -199,6 +201,9 @@ class RecipeFormState {
   /// Time of the entry edited; null for a recipe added now.
   final DateTime? time;
 
+  /// Creatine doses in one part, from 0 to `maxCreatineDoses`.
+  final int creatineDoses;
+
   /// Whether the parts of the recipe of [totals] can be weighed: its
   /// protein is not typed directly.
   static bool weighable(RecipeTotals totals) =>
@@ -213,6 +218,19 @@ class RecipeFormState {
   ProteinAmount? eatenAmount(RecipeTotals totals) => eatenWeighed(totals)
       ? recipeEntryAmountByWeight(totals, parseGrams(eatenGrams) ?? 0)
       : recipeEntryAmount(totals, eatenParts);
+
+  /// Creatine doses of what was eaten of the recipe of [totals], see
+  /// [recipeEntryCreatineDoses].
+  int eatenCreatineDoses(RecipeTotals totals) => recipeEntryCreatineDoses(
+    totals,
+    creatineDoses,
+    parts: eatenParts,
+    grams: eatenWeighed(totals) ? parseGrams(eatenGrams) : null,
+  );
+
+  /// Unit of the recipe, from its valid ingredients, see [recipeUnit].
+  QuantityUnit get unit =>
+      recipeUnit(ingredients.map((i) => i.values).nonNulls);
 
   /// Totals of the valid ingredients, or null without any.
   RecipeTotals? get totals {
@@ -245,6 +263,7 @@ class RecipeFormState {
     bool? eatenByWeight,
     String? eatenGrams,
     DateTime? time,
+    int? creatineDoses,
   }) => RecipeFormState(
     name: name ?? this.name,
     parts: parts ?? this.parts,
@@ -259,5 +278,6 @@ class RecipeFormState {
     eatenByWeight: eatenByWeight ?? this.eatenByWeight,
     eatenGrams: eatenGrams ?? this.eatenGrams,
     time: time ?? this.time,
+    creatineDoses: creatineDoses ?? this.creatineDoses,
   );
 }

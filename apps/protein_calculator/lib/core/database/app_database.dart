@@ -70,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -186,6 +186,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.entryIngredients);
         await m.create(schema.entryIngredientsEntryId);
       },
+      from19To20: (m, schema) async {
+        await m.addColumn(schema.entries, schema.entries.recipeCreatineDoses);
+        await countDrinksInMilliliters();
+      },
     ),
     beforeOpen: (details) async {
       await into(appSettings).insert(
@@ -200,6 +204,33 @@ class AppDatabase extends _$AppDatabase {
       }
     },
   );
+
+  /// Counts in milliliters the recipes, and the entries made from one, whose
+  /// ingredients with a quantity are all in milliliters, as [recipeUnit]
+  /// now does: they were counted in grams, by the version 1.7.0 and its
+  /// backups.
+  Future<void> countDrinksInMilliliters() async {
+    const ml = "'milliliters'";
+    const perQuantity = "'perQuantity'";
+    await customStatement('''
+      UPDATE products SET unit = $ml
+      WHERE kind = 'recipe' AND mode = $perQuantity
+        AND EXISTS (SELECT 1 FROM recipe_ingredients i
+          WHERE i.recipe_id = products.id AND i.mode = $perQuantity)
+        AND NOT EXISTS (SELECT 1 FROM recipe_ingredients i
+          WHERE i.recipe_id = products.id AND i.mode = $perQuantity
+            AND i.unit <> $ml)
+    ''');
+    await customStatement('''
+      UPDATE entries SET unit = $ml
+      WHERE recipe_parts IS NOT NULL AND mode = $perQuantity
+        AND EXISTS (SELECT 1 FROM entry_ingredients i
+          WHERE i.entry_id = entries.id AND i.mode = $perQuantity)
+        AND NOT EXISTS (SELECT 1 FROM entry_ingredients i
+          WHERE i.entry_id = entries.id AND i.mode = $perQuantity
+            AND i.unit <> $ml)
+    ''');
+  }
 
   /// Sets the part of the day of every entry from the local time it was
   /// added, as it was shown until it was stored. Done in Dart: SQLite time

@@ -47,6 +47,113 @@ void main() {
     expect(computeRecipe(const [milk], parts: 1).weight, 200);
   });
 
+  group('a recipe whose quantities are all in milliliters', () {
+    const milk = IngredientValues.perQuantity(
+      consumedGrams: 300,
+      proteinPerReference: 3.4,
+      referenceGrams: 100,
+      unit: QuantityUnit.milliliters,
+    );
+    const water = IngredientValues.perQuantity(
+      consumedGrams: 200,
+      proteinPerReference: 0,
+      referenceGrams: 100,
+      unit: QuantityUnit.milliliters,
+    );
+    const whey = IngredientValues.direct(proteinGrams: 24);
+
+    test('is a drink, counted in milliliters, parts included', () {
+      final totals = computeRecipe(const [milk, water, whey], parts: 2);
+
+      expect(totals.unit, QuantityUnit.milliliters);
+      expect(
+        recipeAmount(totals),
+        const PerQuantityAmount(
+          consumedGrams: 250,
+          proteinPerReference: 17.1,
+          referenceGrams: 250,
+          unit: QuantityUnit.milliliters,
+        ),
+      );
+      expect(
+        recipeEntryAmount(totals, 2),
+        const PerQuantityAmount(
+          consumedGrams: 500,
+          proteinPerReference: 17.1,
+          referenceGrams: 250,
+          unit: QuantityUnit.milliliters,
+        ),
+      );
+      expect(
+        recipeEntryAmountByWeight(totals, 100),
+        const PerQuantityAmount(
+          consumedGrams: 100,
+          proteinPerReference: 17.1,
+          referenceGrams: 250,
+          unit: QuantityUnit.milliliters,
+        ),
+      );
+    });
+
+    test('is in grams with one ingredient in grams', () {
+      expect(recipeUnit(const [milk, chicken]), QuantityUnit.grams);
+      expect(
+        recipeAmount(computeRecipe(const [milk, pasta], parts: 1)),
+        isA<PerQuantityAmount>().having(
+          (a) => a.unit,
+          'unit',
+          QuantityUnit.grams,
+        ),
+      );
+    });
+
+    test('takes no unit from proteins typed directly', () {
+      expect(recipeUnit(const [whey]), QuantityUnit.grams);
+      expect(recipeUnit(const [whey, milk]), QuantityUnit.milliliters);
+      expect(recipeUnit(const []), QuantityUnit.grams);
+    });
+  });
+
+  group('creatine doses eaten of a recipe', () {
+    const chicken = IngredientValues.perQuantity(
+      consumedGrams: 1000,
+      proteinPerReference: 10,
+      referenceGrams: 100,
+    );
+    final totals = computeRecipe(const [chicken], parts: 4);
+
+    test('are those of the parts eaten', () {
+      expect(recipeEntryCreatineDoses(totals, 1, parts: 3), 3);
+      expect(recipeEntryCreatineDoses(totals, 0, parts: 3), 0);
+    });
+
+    test('follow the weight eaten, rounded', () {
+      // A part weighs 250 g.
+      expect(recipeEntryCreatineDoses(totals, 2, parts: 1, grams: 250), 2);
+      expect(recipeEntryCreatineDoses(totals, 1, parts: 1, grams: 500), 2);
+      expect(recipeEntryCreatineDoses(totals, 1, parts: 1, grams: 100), 0);
+      expect(recipeEntryCreatineDoses(totals, 1, parts: 1, grams: 130), 1);
+    });
+
+    test('are at most 9', () {
+      expect(recipeEntryCreatineDoses(totals, 5, parts: 2), 9);
+      expect(recipeEntryCreatineDoses(totals, 9, parts: 1, grams: 9999), 9);
+    });
+
+    test('count in parts for a recipe whose protein is typed directly', () {
+      const bar = IngredientValues.direct(proteinGrams: 20);
+      expect(
+        recipeEntryCreatineDoses(
+          computeRecipe(const [bar], parts: 1),
+          1,
+          parts: 2,
+          grams: 100,
+        ),
+        2,
+      );
+    });
+  });
+
   test('a protein typed directly counts its units, without weight', () {
     const bar = IngredientValues.direct(proteinGrams: 14, count: 2);
     final totals = computeRecipe(const [bar], parts: 1);

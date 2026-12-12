@@ -70,6 +70,12 @@ class Entries extends Table {
   /// [consumedGrams], of an amount per quantity. Kept apart, as the amount
   /// of a recipe whose protein is typed directly does not tell them.
   IntColumn get recipeEatenParts => integer().nullable()();
+
+  /// Creatine doses in one part of the recipe, as on the recipe: the
+  /// [creatineDoses] of the entry are those of the parts or the weight
+  /// eaten. Zero for an entry not made from a recipe.
+  IntColumn get recipeCreatineDoses =>
+      integer().withDefault(const Constant(0))();
 }
 
 /// Products saved by the user to fill in entries quickly.

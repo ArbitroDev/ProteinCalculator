@@ -46,6 +46,7 @@ void main() {
         parts: 4,
         cookedGrams: 1000,
         eatenParts: 2,
+        creatineDoses: 1,
         ingredients: [
           entryIngredientFrom(ingredient('Poulet', 500)),
           entryIngredientFrom(ingredient('Pâtes', 500)),
@@ -81,6 +82,7 @@ void main() {
     expect(restored.map((e) => e.recipeParts), [4, 4]);
     expect(restored.map((e) => e.recipeCookedGrams), [1000, null]);
     expect(restored.map((e) => e.recipeEatenParts), [2, null]);
+    expect(restored.map((e) => e.recipeCreatineDoses), [1, 0]);
     final first = await target.entriesDao.getEntryIngredients(restored[0].id);
     expect(first.map((i) => (i.name, i.position)), [
       ('Poulet', 0),
@@ -118,6 +120,32 @@ void main() {
     expect(backup.entries.map((e) => e.recipeParts.value), [null, null]);
   });
 
+  test('a backup made before recipes held creatine has none in them', () async {
+    final json = await exported();
+    json['version'] = 12;
+    for (final entry in entries(json)) {
+      entry.remove('recipeCreatineDoses');
+    }
+    final backup = parseBackup(jsonEncode(json));
+    expect(backup.entries.map((e) => e.recipeCreatineDoses.value), [0, 0]);
+  });
+
+  test('a drink of a backup of 1.7.0 is counted in milliliters', () async {
+    final json = await exported();
+    json['version'] = 12;
+    final drink = entries(json).first;
+    for (final i
+        in (drink['ingredients'] as List).cast<Map<String, dynamic>>()) {
+      i['unit'] = 'milliliters';
+    }
+    final target = openTestDatabase();
+    await restoreBackup(target, parseBackup(jsonEncode(json)));
+    final restored = await (target.select(
+      target.entries,
+    )..orderBy([(e) => OrderingTerm.asc(e.createdAt)])).get();
+    expect(restored.map((e) => e.unit.name), ['milliliters', 'grams']);
+  });
+
   group('refuses the recipe of an entry', () {
     Future<void> expectRefused(
       void Function(Map<String, dynamic> entry) change,
@@ -153,6 +181,11 @@ void main() {
     );
 
     test('out of range', () => expectRefused((e) => e['recipeParts'] = 0));
+
+    test(
+      'with too many creatine doses',
+      () => expectRefused((e) => e['recipeCreatineDoses'] = 10),
+    );
 
     test('with a weight eaten of a protein typed directly', () {
       return expectRefused((e) {

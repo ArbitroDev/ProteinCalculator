@@ -61,13 +61,14 @@ class RecipesDao extends DatabaseAccessor<AppDatabase> with _$RecipesDaoMixin {
       parts: totals.parts,
       cookedGrams: recipe.recipeCookedGrams,
       eatenParts: eaten,
+      creatineDoses: recipe.creatineDoses,
       ingredients: [for (final row in rows) entryIngredientOf(row)],
     );
   }
 
-  /// Saves the recipe [id], or a new one when null, with the [amount] of
-  /// one of its [parts] and its [ingredients], which replace the former
-  /// ones. Returns its id, or null if the recipe [id] no longer exists,
+  /// Saves the recipe [id], or a new one when null, with the [amount] and
+  /// the [creatineDoses] of one of its [parts] and its [ingredients], which
+  /// replace the former ones. Returns its id, or null if the recipe [id] no longer exists,
   /// deleted meanwhile: then nothing is saved.
   ///
   /// Throws [DuplicateProductNameException] if the name is already used.
@@ -77,6 +78,7 @@ class RecipesDao extends DatabaseAccessor<AppDatabase> with _$RecipesDaoMixin {
     required int parts,
     double? cookedGrams,
     required ProteinAmount amount,
+    int creatineDoses = 0,
     required List<RecipeIngredientsCompanion> ingredients,
     required DateTime now,
   }) {
@@ -95,6 +97,7 @@ class RecipesDao extends DatabaseAccessor<AppDatabase> with _$RecipesDaoMixin {
         proteinPerReference: Value(columns.proteinPerReference),
         referenceGrams: Value(columns.referenceGrams),
         unit: Value(columns.unit),
+        creatineDoses: Value(creatineDoses),
         kind: const Value(ProductKind.recipe),
         recipeParts: Value(parts),
         recipeCookedGrams: Value(cookedGrams),
