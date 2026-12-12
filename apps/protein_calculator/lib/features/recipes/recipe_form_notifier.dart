@@ -10,6 +10,7 @@ import 'package:protein_calculator/core/database/products_dao.dart';
 import 'package:protein_calculator/core/database/protein_amounts.dart';
 import 'package:protein_calculator/core/database/recipes_dao.dart';
 import 'package:protein_calculator/core/database/tables.dart';
+import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/portions.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
@@ -73,6 +74,7 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
         null => '',
       },
       ingredients: [for (final row in rows) _fromRow(row, _nextId++)],
+      creatineDoses: recipe.creatineDoses,
     );
     // A copy keeps the name until changed, which then tells it is taken.
     return args is NewRecipeArgs
@@ -106,6 +108,7 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
           ? gramsText(consumed)
           : '',
       time: entry.createdAt,
+      creatineDoses: entry.recipeCreatineDoses,
     );
   }
 
@@ -180,6 +183,11 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
 
   void setParts(int value) =>
       _update((s) => s.copyWith(parts: value.clamp(1, maxPortions)));
+
+  /// Sets the creatine doses in one part, from 0 to [maxCreatineDoses].
+  void setCreatineDoses(int value) => _update(
+    (s) => s.copyWith(creatineDoses: value.clamp(0, maxCreatineDoses)),
+  );
 
   /// Sets the parts added to the day, for a recipe added to the day.
   void setEatenParts(int value) =>
@@ -269,8 +277,9 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
     ),
   );
 
-  /// Adds one portion of [product], without its creatine: recipes have
-  /// none.
+  /// Adds one portion of [product], without its creatine: the creatine of
+  /// a recipe is counted in doses per part, see
+  /// [RecipeFormState.creatineDoses].
   void addProduct(Product product) => _add(
     IngredientDraft(
       id: _nextId++,
@@ -456,11 +465,13 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
       parts: totals.parts,
       cookedGrams: cooked != null && cooked > 0 ? cooked : null,
       eatenParts: weighed ? null : current.eatenParts,
+      creatineDoses: current.creatineDoses,
       ingredients: [
         for (final ingredient in current.ingredients)
           entryIngredientFrom(_companion(ingredient)),
       ],
     );
+    final eatenDoses = forDay ? current.eatenCreatineDoses(totals) : 0;
     // Counted in parts, as an entry from the recipe saved: a part weighs
     // the reference of the amount.
     final portionGrams = switch (eaten) {
@@ -491,6 +502,7 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
                 parts: totals.parts,
                 cookedGrams: cooked != null && cooked > 0 ? cooked : null,
                 amount: amount,
+                creatineDoses: current.creatineDoses,
                 ingredients: [
                   for (final ingredient in current.ingredients)
                     _companion(ingredient),
@@ -507,6 +519,7 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
                   name: Value(name.isEmpty ? null : name),
                   portionLabel: const Value(null),
                   portionGrams: Value(portionGrams),
+                  creatineDoses: eatenDoses,
                 ),
             createdAt: time,
             recipe: ReplaceRecipe(entryRecipe),
@@ -517,6 +530,7 @@ class RecipeFormNotifier extends AsyncNotifier<RecipeFormState> {
             amount: eaten,
             createdAt: now,
             portionGrams: portionGrams,
+            creatineDoses: eatenDoses,
             recipe: entryRecipe,
           );
         }

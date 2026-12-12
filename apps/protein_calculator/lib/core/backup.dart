@@ -43,7 +43,8 @@ const backupFormat = 'protein-calculator';
 /// 11: recipes, products made of ingredients.
 /// 12: entries made from a recipe hold its parts, weight once cooked, parts
 /// eaten and ingredients.
-const backupVersion = 12;
+/// 13: entries made from a recipe hold the creatine doses in one part.
+const backupVersion = 13;
 
 /// Thrown when a file is not a valid Protein Calculator backup.
 class InvalidBackupException implements Exception {
@@ -179,6 +180,7 @@ Future<String> exportBackup(AppDatabase db, DateTime now) async {
             'recipeParts': e.recipeParts,
             'recipeCookedGrams': e.recipeCookedGrams,
             'recipeEatenParts': e.recipeEatenParts,
+            'recipeCreatineDoses': e.recipeCreatineDoses,
             'ingredients': [
               for (final i in entryIngredients.where((i) => i.entryId == e.id))
                 _ingredientJson(i),
@@ -392,6 +394,8 @@ Future<void> restoreBackup(
         ..insertAll(db.recipeIngredients, backup.ingredients)
         ..insertAll(db.entryIngredients, backup.entryIngredients);
     });
+    // Backups made by the version 1.7.0 count drinks in grams.
+    await db.countDrinksInMilliliters();
     final goal = backup.dailyGoal;
     if (backup.goalChanges.isNotEmpty) {
       await db.batch(
@@ -498,9 +502,15 @@ EntriesCompanion _entry(Map<String, dynamic> e, int version) {
       ? null
       : _optionalDouble(e['recipeCookedGrams']);
   final recipeEatenParts = version < 12 ? null : e['recipeEatenParts'] as int?;
+  // Absent from backups made before recipes held creatine, and for entries
+  // not made from a recipe.
+  final recipeCreatineDoses = version < 13 || recipeParts == null
+      ? 0
+      : e['recipeCreatineDoses'] as int;
   final validRecipe = recipeParts == null
       ? recipeCookedGrams == null && recipeEatenParts == null
-      : recipeParts >= 1 &&
+      : isValidCreatineDoses(recipeCreatineDoses) &&
+            recipeParts >= 1 &&
             recipeParts <= maxPortions &&
             (recipeCookedGrams == null || recipeCookedGrams > 0) &&
             (recipeEatenParts == null
@@ -535,6 +545,7 @@ EntriesCompanion _entry(Map<String, dynamic> e, int version) {
     recipeParts: Value(recipeParts),
     recipeCookedGrams: Value(recipeCookedGrams),
     recipeEatenParts: Value(recipeEatenParts),
+    recipeCreatineDoses: Value(recipeCreatineDoses),
   );
 }
 

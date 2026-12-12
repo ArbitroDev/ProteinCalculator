@@ -9,8 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_data/grams.dart';
 import 'package:food_data/open_food_facts.dart';
 import 'package:food_data/product_name.dart';
+import 'package:food_data/quantity_unit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/portions.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
@@ -21,9 +23,11 @@ import 'package:protein_calculator/core/formatting.dart';
 import 'package:protein_calculator/core/providers.dart';
 import 'package:protein_calculator/core/router.dart';
 import 'package:protein_calculator/core/theme.dart';
+import 'package:protein_calculator/core/widgets/creatine_mark.dart';
 import 'package:protein_calculator/core/widgets/locale_name.dart';
 import 'package:protein_calculator/core/widgets/product_description.dart';
 import 'package:protein_calculator/features/entry_form/calculation_card.dart';
+import 'package:protein_calculator/features/entry_form/creatine_counter.dart';
 import 'package:protein_calculator/features/entry_form/entry_form_state.dart';
 import 'package:protein_calculator/features/entry_form/entry_time.dart';
 import 'package:protein_calculator/features/entry_form/suggestions.dart';
@@ -90,6 +94,10 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
   final _searchFocus = FocusNode();
   final _searchKey = GlobalKey();
   bool _saving = false;
+
+  /// Whether the creatine counter shows: while creatine is tracked, or for
+  /// a recipe that has some, even once it is no longer tracked.
+  bool _creatineShown = false;
 
   /// Whether the product of a barcode scanned is being looked up.
   bool _lookingUp = false;
@@ -210,6 +218,12 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
       EditRecipeEntryArgs() => true,
     };
     final forEntry = widget.args is EditRecipeEntryArgs;
+    final unit = form.unit;
+    final creatine = ref.watch(creatineSettingsProvider).value;
+    _creatineShown =
+        _creatineShown ||
+        (creatine?.enabled ?? false) ||
+        form.creatineDoses > 0;
 
     final query = _search.text;
     final suggestions = query.trim().isEmpty
@@ -341,17 +355,22 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                     ),
                     onFree: (name) => _picked(() => _notifier.addFree(name)),
                   ),
-                _Label(l10n.recipeCookedWeight),
+                _Label(
+                  unit == QuantityUnit.milliliters
+                      ? l10n.recipeCookedVolume
+                      : l10n.recipeCookedWeight,
+                ),
                 GramsField(
                   controller: _cooked,
                   onChanged: _notifier.setCookedGrams,
                   errorText: null,
+                  unit: unit,
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 6, left: 4),
                   child: Text(
                     l10n.recipeIngredientsWeight(
-                      l10n.grams(formatGrams(form.ingredientsWeight, locale)),
+                      formatQuantity(l10n, form.ingredientsWeight, unit),
                     ),
                     style: textTheme.bodySmall,
                   ),
@@ -364,6 +383,15 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
                   onParts: _notifier.setParts,
                   accent: !forDay,
                 ),
+                if (_creatineShown) ...[
+                  _Label(l10n.recipeCreatinePerPart, icon: creatineIcon),
+                  CreatineCounter(
+                    doses: form.creatineDoses,
+                    doseGrams: creatine?.doseGrams ?? defaultCreatineDoseGrams,
+                    locale: locale,
+                    onChanged: _notifier.setCreatineDoses,
+                  ),
+                ],
                 if (forDay) ...[
                   _Label(
                     totals != null && form.eatenWeighed(totals)
@@ -444,19 +472,39 @@ class _RecipeViewState extends ConsumerState<_RecipeView> {
 }
 
 class _Label extends StatelessWidget {
-  const _Label(this.text);
+  const _Label(this.text, {this.icon});
 
   final String text;
 
+  /// Shown before the text, in the blue of creatine: only creatine has one,
+  /// as in the entry form.
+  final IconData? icon;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 6),
-    child: Text(
+  Widget build(BuildContext context) {
+    final icon = this.icon;
+    final label = Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium!
           .copyWith(color: AppColors.of(context).textSecondary),
-    ),
-  );
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 6),
+      child: icon == null
+          ? label
+          : Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: ProteinColors.of(context).creatineText,
+                ),
+                const SizedBox(width: 6),
+                label,
+              ],
+            ),
+    );
+  }
 }
 
 /// Icon of an ingredient from a saved product, as among the suggestions of
@@ -1056,7 +1104,7 @@ class _PartsCard extends StatelessWidget {
                     totals == null || totals.weight <= 0
                         ? l10n.recipePartCount(parts)
                         : l10n.recipeTotalWeight(
-                            l10n.grams(formatGrams(totals.weight, locale)),
+                            formatQuantity(l10n, totals.weight, totals.unit),
                           ),
                     style: textTheme.bodyMedium!.copyWith(
                       color: colors.textSecondary,
@@ -1070,7 +1118,7 @@ class _PartsCard extends StatelessWidget {
             label: l10n.recipeProteinPerPart,
             detail: totals != null && totals.partGrams > 0
                 ? l10n.recipePartWeight(
-                    l10n.grams(formatGrams(totals.partGrams, locale)),
+                    formatQuantity(l10n, totals.partGrams, totals.unit),
                   )
                 : null,
             protein: totals?.partProtein,
@@ -1115,6 +1163,13 @@ class _EatenCard extends StatelessWidget {
     final weighable = totals != null && RecipeFormState.weighable(totals);
     final weighed = totals != null && form.eatenWeighed(totals);
     final amount = totals == null ? null : form.eatenAmount(totals);
+    final doses = totals == null ? 0 : form.eatenCreatineDoses(totals);
+    final drink = totals?.unit == QuantityUnit.milliliters;
+    final detail = [
+      if (amount case PerQuantityAmount(:final consumedGrams, :final unit))
+        formatQuantity(l10n, consumedGrams, unit),
+      if (doses > 0) l10n.creatineDoses(doses),
+    ].join(' · ');
     return Container(
       decoration: BoxDecoration(
         color: colors.surfaceRaised,
@@ -1133,10 +1188,13 @@ class _EatenCard extends StatelessWidget {
                   GramsField(
                     controller: grams,
                     onChanged: onGrams,
+                    unit: totals.unit,
                     errorText:
-                        form.errors.contains(RecipeFormError.invalidEatenGrams)
-                        ? l10n.recipeInvalidEatenGrams
-                        : null,
+                        !form.errors.contains(RecipeFormError.invalidEatenGrams)
+                        ? null
+                        : drink
+                        ? l10n.recipeInvalidEatenMilliliters
+                        : l10n.recipeInvalidEatenGrams,
                   )
                 else
                   Row(
@@ -1169,6 +1227,8 @@ class _EatenCard extends StatelessWidget {
                     label: Text(
                       weighed
                           ? l10n.recipeEatenByParts
+                          : drink
+                          ? l10n.recipeEatenByVolume
                           : l10n.recipeEatenByWeight,
                     ),
                   ),
@@ -1177,12 +1237,7 @@ class _EatenCard extends StatelessWidget {
           ),
           _Result(
             label: l10n.recipeEatenProtein,
-            detail: switch (amount) {
-              PerQuantityAmount(:final consumedGrams) => l10n.grams(
-                formatGrams(consumedGrams, locale),
-              ),
-              _ => null,
-            },
+            detail: detail.isEmpty ? null : detail,
             protein: amount?.proteinGrams,
             locale: locale,
             accent: true,

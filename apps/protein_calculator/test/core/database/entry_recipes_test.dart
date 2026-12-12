@@ -271,6 +271,52 @@ void main() {
     },
   );
 
+  test('a portion of a recipe with creatine takes the doses of one part, '
+      'and the entry the doses of a part of its recipe', () async {
+    final id = await db.recipesDao.saveRecipe(
+      name: 'Shake',
+      parts: 2,
+      amount: gratinPart,
+      creatineDoses: 1,
+      ingredients: [ingredient('Lait', 500)],
+      now: DateTime(2026, 10, 1),
+    );
+    final shake = (await db.productsDao.getProduct(id!))!;
+    expect(shake.creatineDoses, 1);
+
+    final entryId = await dao.addPortion(
+      shake,
+      createdAt: DateTime(2026, 10, 2),
+    );
+    final entry = (await dao.getEntry(entryId))!;
+    expect(entry.creatineDoses, 1);
+    expect(entry.creatineDoseGrams, isNotNull);
+    expect(entry.recipeCreatineDoses, 1);
+  });
+
+  test('the copy of a recipe keeps, replaces or clears its creatine', () async {
+    final gratin = await addGratin(1);
+    expect(gratin.recipeCreatineDoses, 0);
+    final recipe = EntryRecipe(
+      parts: 4,
+      eatenParts: 2,
+      creatineDoses: 2,
+      ingredients: [entryIngredientFrom(ingredient('Poulet', 500))],
+    );
+    await dao.updateEntry(
+      gratin.copyWith(creatineDoses: 4),
+      recipe: ReplaceRecipe(recipe),
+    );
+    expect((await dao.getEntry(gratin.id))!.recipeCreatineDoses, 2);
+    await dao.updateEntry((await dao.getEntry(gratin.id))!);
+    expect((await dao.getEntry(gratin.id))!.recipeCreatineDoses, 2);
+    await dao.updateEntry(
+      (await dao.getEntry(gratin.id))!,
+      recipe: const ClearRecipe(),
+    );
+    expect((await dao.getEntry(gratin.id))!.recipeCreatineDoses, 0);
+  });
+
   test('a recipe added every day keeps its ingredients', () async {
     final gratin = await saveGratin();
     await db.productsDao.setRoutine(

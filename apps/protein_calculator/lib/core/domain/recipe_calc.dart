@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:food_data/grams.dart';
 import 'package:food_data/quantity_unit.dart';
+import 'package:protein_calculator/core/domain/creatine.dart';
 import 'package:protein_calculator/core/domain/entry_mode.dart';
 import 'package:protein_calculator/core/domain/portions.dart';
 import 'package:protein_calculator/core/domain/protein_amount.dart';
@@ -64,18 +65,32 @@ class IngredientValues {
   double get weight => mode == EntryMode.perQuantity ? consumedGrams! : 0;
 }
 
-/// Protein and weight of a whole recipe, and of one of its [parts].
+/// Protein and weight of a whole recipe, and of one of its [parts]. Its
+/// weight is in [unit]: milliliters for a drink, see [recipeUnit].
 typedef RecipeTotals = ({
   double protein,
   double weight,
   int parts,
   double partProtein,
   double partGrams,
+  QuantityUnit unit,
 });
+
+/// Unit of a recipe made of [ingredients]: milliliters when all those of
+/// them with a quantity are in milliliters, as a shake of milk and water;
+/// grams otherwise. Those typed directly weigh nothing and change nothing.
+QuantityUnit recipeUnit(Iterable<IngredientValues> ingredients) {
+  final units = ingredients
+      .where((i) => i.mode == EntryMode.perQuantity)
+      .map((i) => i.unit);
+  return units.isNotEmpty && units.every((u) => u == QuantityUnit.milliliters)
+      ? QuantityUnit.milliliters
+      : QuantityUnit.grams;
+}
 
 /// Totals of a recipe made of [ingredients], cut in [parts], from 1 to
 /// [maxPortions]. Its weight is [cookedGrams], weighed once cooked, or else
-/// the sum of the quantities of its ingredients.
+/// the sum of the quantities of its ingredients, in the [recipeUnit].
 RecipeTotals computeRecipe(
   List<IngredientValues> ingredients, {
   required int parts,
@@ -92,12 +107,13 @@ RecipeTotals computeRecipe(
     parts: cut,
     partProtein: protein / cut,
     partGrams: weight / cut,
+    unit: recipeUnit(ingredients),
   );
 }
 
 /// The amount a recipe is saved with, as a product: the protein of one
 /// part for the weight of one part, which is also its portion, so the
-/// entries can take another weight. Rounded like the values typed in the
+/// entries can take another weight; in milliliters for a drink. Rounded like the values typed in the
 /// forms: a whole number of grams, protein with one decimal. Its protein
 /// directly when that weight is not one a form takes: none, above
 /// [maxFoodGrams], or below the protein, which ingredients typed directly
@@ -110,6 +126,7 @@ ProteinAmount recipeAmount(RecipeTotals totals) {
     consumedGrams: grams,
     proteinPerReference: protein,
     referenceGrams: grams,
+    unit: totals.unit,
   );
 }
 
@@ -153,6 +170,25 @@ ProteinAmount? recipeEntryAmountByWeight(RecipeTotals totals, double grams) {
     unit: recipe.unit,
   );
   return amount.proteinGrams < 0.1 ? null : amount;
+}
+
+/// Creatine doses of an entry of the recipe of [totals], whose parts hold
+/// [doses] each: those of the [parts] eaten, or, when [grams] of it were
+/// eaten, those of that weight, rounded, in proportion to the weight of one
+/// part of [recipeAmount]. At most [maxCreatineDoses].
+int recipeEntryCreatineDoses(
+  RecipeTotals totals,
+  int doses, {
+  required int parts,
+  double? grams,
+}) {
+  if (doses == 0) return 0;
+  final eaten = switch ((grams, recipeAmount(totals))) {
+    (final grams?, PerQuantityAmount(:final referenceGrams)) =>
+      (doses * grams / referenceGrams).round(),
+    _ => doses * parts,
+  };
+  return eaten.clamp(0, maxCreatineDoses);
 }
 
 /// Whether [amount], of a recipe or of the parts of it added to the day,

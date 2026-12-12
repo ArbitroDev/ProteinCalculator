@@ -17,6 +17,7 @@ import 'generated/schema_v17.dart' as v17;
 import 'generated/schema_v18.dart' as v18;
 import 'generated/schema_v19.dart' as v19;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v20.dart' as v20;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v7.dart' as v7;
@@ -793,6 +794,114 @@ void main() {
         expect(entry.recipeCookedGrams, equals(null));
         expect(entry.recipeEatenParts, equals(null));
         expect(await newDb.select(newDb.entryIngredients).get(), isEmpty);
+      },
+    );
+  });
+  test('migration from v19, the version of 1.7.0, to v20 counts the drinks '
+      'in milliliters, and no creatine in the recipes', () async {
+    v19.RecipeIngredientsData ingredient(
+      int id,
+      int recipeId,
+      String unit, {
+      bool direct = false,
+    }) => v19.RecipeIngredientsData(
+      id: id,
+      recipeId: recipeId,
+      position: id,
+      source: 'free',
+      name: 'Ingredient $id',
+      mode: direct ? 'direct' : 'perQuantity',
+      proteinGrams: direct ? 24 : null,
+      count: 1,
+      consumedGrams: direct ? null : 250,
+      proteinPerReference: direct ? null : 3.4,
+      referenceGrams: direct ? null : 100,
+      unit: unit,
+      fromCiqual: 0,
+    );
+    v19.ProductsData recipe(int id, String name) => v19.ProductsData(
+      id: id,
+      name: name,
+      nameKey: name.toLowerCase(),
+      mode: 'perQuantity',
+      proteinGrams: null,
+      consumedGrams: 500,
+      proteinPerReference: 32.5,
+      referenceGrams: 500,
+      useCount: 0,
+      createdAt: 1790000000,
+      isFavorite: 0,
+      routine: 'none',
+      unit: 'grams',
+      creatineDoses: 0,
+      kind: 'recipe',
+      recipeParts: 1,
+    );
+    v19.EntriesData entry(int id, {int? recipeParts}) => v19.EntriesData(
+      id: id,
+      name: 'Shake',
+      nameKey: 'shake',
+      mode: 'perQuantity',
+      proteinGrams: 32.5,
+      consumedGrams: 500,
+      proteinPerReference: 32.5,
+      referenceGrams: 500,
+      createdAt: 1790000000,
+      dayKey: 20261211,
+      slot: 'morning',
+      fromWatch: 0,
+      unit: 'grams',
+      creatineDoses: 0,
+      recipeParts: recipeParts,
+      recipeEatenParts: recipeParts,
+    );
+    await verifier.testWithDataIntegrity(
+      oldVersion: 19,
+      newVersion: 20,
+      createOld: v19.DatabaseAtV19.new,
+      createNew: v20.DatabaseAtV20.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.products, [
+          recipe(1, 'Shake'),
+          recipe(2, 'Porridge'),
+        ]);
+        batch.insertAll(oldDb.recipeIngredients, [
+          ingredient(1, 1, 'milliliters'),
+          ingredient(2, 1, 'grams', direct: true),
+          ingredient(3, 2, 'milliliters'),
+          ingredient(4, 2, 'grams'),
+        ]);
+        batch.insertAll(oldDb.entries, [entry(1, recipeParts: 1), entry(2)]);
+        batch.insert(
+          oldDb.entryIngredients,
+          v19.EntryIngredientsData(
+            id: 1,
+            entryId: 1,
+            position: 0,
+            source: 'free',
+            name: 'Milk',
+            mode: 'perQuantity',
+            count: 1,
+            consumedGrams: 500,
+            proteinPerReference: 3.4,
+            referenceGrams: 100,
+            unit: 'milliliters',
+            fromCiqual: 0,
+          ),
+        );
+      },
+      validateItems: (newDb) async {
+        final products = await (newDb.select(
+          newDb.products,
+        )..orderBy([(p) => OrderingTerm.asc(p.id)])).get();
+        expect(products.map((p) => p.unit), ['milliliters', 'grams']);
+        expect(products.map((p) => p.consumedGrams), [500, 500]);
+        final entries = await (newDb.select(
+          newDb.entries,
+        )..orderBy([(e) => OrderingTerm.asc(e.id)])).get();
+        expect(entries.map((e) => e.unit), ['milliliters', 'grams']);
+        expect(entries.map((e) => e.recipeCreatineDoses), [0, 0]);
       },
     );
   });
